@@ -1,0 +1,8 @@
+config:
+  MD013: false # prose notes — no hard line length
+  MD041: false # Obsidian shows the file name as the title; a first-line H1 is optional
+  MD025:
+    front_matter_title: "" # a `title` property is metadata, not a second H1
+ignores:
+  - "docs/superpowers/**"
+  - ".superpowers/**"

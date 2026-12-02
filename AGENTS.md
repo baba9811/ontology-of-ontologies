@@ -11,7 +11,7 @@ The owner writes in Obsidian; agents edit the files directly. Both must follow t
 ## Layout
 
 | Path | Contents |
-|---|---|
+| --- | --- |
 | `notes/` | Study and concept notes. Obsidian's default folder for new notes. |
 | `references/<group>/` | One note per trusted source. Groups: `standards`, `methodology`, `personal-knowledge-graphs`, `tooling`. |
 | `references/references.base` | Obsidian Bases table over every reference note. |
@@ -40,7 +40,7 @@ Add a top-level folder only for a new kind of material, never as a bucket (`misc
 - Required properties (enforced by `lint/references.py`):
 
   | Property | Value |
-  |---|---|
+  | --- | --- |
   | `type` | `reference` |
   | `title` | Title as the source states it |
   | `url` | `http(s)://` URL of the source (DOI URL for papers) |
@@ -76,7 +76,7 @@ pre-commit install
 ```
 
 | Command | What it does |
-|---|---|
+| --- | --- |
 | `pre-commit run --all-files` | Everything that runs on commit: markdownlint-cli2, lychee offline (internal links), reference properties, Turtle + SHACL, gitleaks, `lint/` tests. |
 | `pre-commit run lychee-external --hook-stage manual --all-files` | External link rot. Manual only — publishers answer bots with 403/429, which are accepted. |
 | `uv run pytest lint -q` | Tests for the check code. |

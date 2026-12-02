@@ -1,0 +1,47 @@
+repos:
+  - repo: https://github.com/lycheeverse/lychee
+    rev: lychee-v0.24.2
+    hooks:
+      # internal (relative) links only — blocks the commit
+      - id: lychee-system
+        name: lychee (internal links)
+        args: [--offline, --no-progress]
+        types: [markdown]
+      # external link rot — manual only: publishers answer bots with 403/429
+      - id: lychee-system
+        alias: lychee-external
+        name: lychee (external links)
+        args: [--no-progress, --accept, "200..=299,403,429"]
+        types: [markdown]
+        stages: [manual]
+
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+
+  - repo: local
+    hooks:
+      # npx instead of the upstream node hook — npm 11 refuses pre-commit's git+file install (EALLOWGIT)
+      - id: markdownlint-cli2
+        name: markdownlint-cli2
+        entry: npx --yes markdownlint-cli2@0.24.2
+        language: system
+        types: [markdown]
+      - id: reference-properties
+        name: reference note properties
+        entry: uv run python -m lint.references
+        language: system
+        files: ^references/.*\.md$
+      - id: ontology
+        name: Turtle parse + SHACL
+        entry: uv run python -m lint.ontology
+        language: system
+        files: ^ontology/.*\.ttl$
+        pass_filenames: false
+      - id: lint-tests
+        name: lint/ tests
+        entry: uv run pytest lint -q
+        language: system
+        files: ^(lint/|pyproject\.toml$|uv\.lock$)
+        pass_filenames: false
