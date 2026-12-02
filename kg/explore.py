@@ -363,11 +363,24 @@ def _arcs(kg: Build) -> set:
     }
 
 
+# 따옴표 라벨 안에서도 Mermaid 가 해석하는 문자 — 엔티티 코드로 치환 (`%%` 주석·HTML 태그·`#…;` 엔티티·화살표 라벨 구분자)
+MERMAID_CODES = str.maketrans(
+    {c: f"#{ord(c)};" for c in '#"<>&|[]{}%`'} | {"\n": " ", "\r": " "}
+)
+
+
+def _mermaid(text: str) -> str:
+    return text.translate(MERMAID_CODES)
+
+
 def _node_text(kg: Build, node: URIRef) -> str:
     types = sorted(label(kg, t) or _local(t) for t in kg.graph.objects(node, RDF.type))
     name = label(kg, node) or _local(node)
-    text = f"{name} ({', '.join(types)})" if types else name
-    return text.replace('"', "#quot;")
+    return _mermaid(f"{name} ({', '.join(types)})" if types else name)
+
+
+def _by_iri(arcs) -> list:
+    return sorted(arcs, key=lambda a: (str(a[0]), str(a[1]), str(a[2])))
 
 
 def graph(kg: Build, ref: str | None = None, depth: int = 1, limit: int = 60) -> dict:
@@ -376,23 +389,24 @@ def graph(kg: Build, ref: str | None = None, depth: int = 1, limit: int = 60) ->
     if depth < 1:
         raise ReadError("depth must be at least 1")
     arcs = _arcs(kg)
-    start = resolve(kg, ref) if ref else None
-    if start is not None:
-        seen, frontier, chosen = {start}, {start}, set()
+    start = resolve(kg, ref) if ref is not None else None
+    if start is None:
+        ordered = _by_iri(arcs)
+    else:
+        # 홉 순서로 나열 — limit 으로 잘려도 REF 에 닿는 arc 가 먼저 남음
+        seen, frontier, ordered = {start}, {start}, []
         for _ in range(depth):
-            touching = {a for a in arcs if a[0] in frontier or a[2] in frontier}
-            chosen |= touching
+            touching = {a for a in arcs if a[0] in frontier or a[2] in frontier} - set(ordered)
+            ordered += _by_iri(touching)
             frontier = {n for s, _, o in touching for n in (s, o)} - seen
             seen |= frontier
-        arcs = chosen
-    ordered = sorted(arcs, key=lambda a: (str(a[0]), str(a[1]), str(a[2])))
     shown = ordered[:limit]
     ids: dict[URIRef, str] = {}
     for node in ([start] if start is not None else []) + [n for s, _, o in shown for n in (s, o)]:
         ids.setdefault(node, f"n{len(ids)}")
     lines = ["flowchart LR"]
     lines += [f'    {ids[node]}["{_node_text(kg, node)}"]' for node in ids]
-    lines += [f"    {ids[s]} -->|{_arc_key(kg, p)}| {ids[o]}" for s, p, o in shown]
+    lines += [f'    {ids[s]} -->|"{_mermaid(_arc_key(kg, p))}"| {ids[o]}' for s, p, o in shown]
     if len(ordered) > limit:
         lines.append(f"    %% truncated: shown {limit} of {len(ordered)} arcs")
     return {

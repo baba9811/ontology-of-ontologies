@@ -199,8 +199,8 @@ def test_graph_neighbourhood_labels_arcs(kg):
     text = graph(kg, "sparql")["mermaid"]
     assert text.startswith("flowchart LR\n")
     assert '    n0["SPARQL (Standard)"]' in text
-    assert "    n0 -->|publishedBy| " in text
-    assert "|buildsOn|" in text and "|sources|" in text
+    assert '    n0 -->|"publishedBy"| ' in text
+    assert '|"buildsOn"|' in text and '|"sources"|' in text
     assert "W3C (Organization)" in text
     assert "rdf:type" not in text and "|type|" not in text and "Source Title" not in text
 
@@ -220,7 +220,7 @@ def test_graph_whole(kg):
     result = graph(kg)
     # publishedBy 1 · buildsOn 1 · sources 3 (sparql·w3c·개념 → src)
     assert (result["edges"], result["truncated"]) == (5, False)
-    assert "|publishedBy|" in result["mermaid"]
+    assert '|"publishedBy"|' in result["mermaid"]
 
 
 def test_graph_isolated_node(rich_vault):
@@ -232,7 +232,7 @@ def test_graph_isolated_node(rich_vault):
 
 def test_graph_escapes_quotes(rich_vault):
     write_files(rich_vault, {"entities/q.md": '---\ntype: "[[Standard]]"\nid: q\nlabel: \'Say "hi" 안녕\'\n---\n'})
-    assert 'Say #quot;hi#quot; 안녕' in graph(validate(rich_vault), "q")["mermaid"]
+    assert 'Say #34;hi#34; 안녕' in graph(validate(rich_vault), "q")["mermaid"]
 
 
 def test_graph_bad_input(kg):
@@ -240,3 +240,29 @@ def test_graph_bad_input(kg):
         graph(kg, "sparql", depth=0)
     with pytest.raises(ReadError, match="^no match for"):
         graph(kg, "zzz")
+
+
+def test_graph_encodes_mermaid_syntax_in_labels(rich_vault):
+    write_files(rich_vault, {
+        "entities/b.md": '---\ntype: "[[Standard]]"\nid: b\nlabel: "<em>x</em> #quot; %%y `md`"\n---\n',
+        "entities/a.md": '---\ntype: "[[Standard]]"\nid: a\n"uses|with]": "[[b]]"\n---\n',
+    })
+    text = graph(validate(rich_vault), "a")["mermaid"]
+    assert '-->|"uses#124;with#93;"|' in text
+    assert "#60;em#62;x#60;/em#62; #35;quot; #37;#37;y #96;md#96;" in text
+
+
+def test_graph_truncation_keeps_ref_connected(rich_vault):
+    write_files(rich_vault, {
+        "entities/b.md": '---\ntype: "[[Standard]]"\nid: b\n---\n',
+        "entities/a.md": '---\ntype: "[[Standard]]"\nid: a\nrel: "[[b]]"\n---\n',
+        "entities/z.md": '---\ntype: "[[Standard]]"\nid: z\nrel: "[[b]]"\n---\n',
+    })
+    result = graph(validate(rich_vault), "z", depth=2, limit=1)
+    assert result["truncated"] is True
+    assert '    n0 -->|"rel"| n1' in result["mermaid"]
+
+
+def test_graph_empty_ref_is_an_error(rich_vault):
+    with pytest.raises(ReadError, match="no match for ''"):
+        graph(validate(rich_vault), "")
