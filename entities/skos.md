@@ -1,6 +1,9 @@
 ---
 type: "[[Standard]]"
 id: skos
+label: "SKOS"
+aliases:
+  - "Simple Knowledge Organization System"
 publishedBy: "[[w3c]]"
 sources:
   - "[[w3c-skos-primer]]"

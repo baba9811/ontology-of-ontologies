@@ -1,0 +1,47 @@
+---
+name: query-kg
+description: Use when answering any question from the vault's knowledge graph — what is known about a thing, how things relate, which sources back a fact, or whether the graph has an answer at all. Read-only.
+---
+
+# Answer a question from the knowledge graph
+
+Read the graph through its five read tools. Never edit notes while answering. Writes go
+through [`ingest-source`](../ingest-source/SKILL.md).
+
+## Tools
+
+Use the `kyubum-kg` MCP tools when they are connected. Otherwise run the same reads with
+the CLI from the vault root:
+
+| MCP tool | CLI |
+| --- | --- |
+| `schema` / `schema(class_name)` | `uv run python -m kg schema [CLASS]` |
+| `find(text, type)` | `uv run python -m kg find TEXT [--type CLASS]` |
+| `describe(ref)` | `uv run python -m kg describe REF` |
+| `query(sparql)` | `uv run python -m kg query 'SPARQL'` |
+| `examples` | `uv run python -m kg examples` |
+
+Add `--json` to any CLI read for machine-readable output.
+
+## Order
+
+1. `schema` first. Read the classes, the properties and their `reads` line (the direction
+   of each relation), and the undeclared keys, which are queryable like declared ones.
+2. `schema CLASS` when the question is about one kind of thing.
+3. `find` the things the question names. Take IRIs from its result.
+4. `describe` each one. It often answers the question with no SPARQL at all.
+5. `query` only for counts, joins or filters across many nodes. Adapt an `examples` query
+   when one fits.
+
+## Rules
+
+- Never guess a predicate or an IRI. Use only what `schema`, `find` and `describe` returned.
+- In SELECT queries, project an IRI together with its `rdfs:label`.
+- On an empty result, go back to `schema`/`find` and fix the query. Never resend the same
+  query.
+- Stop after three failed queries and report what the graph is missing.
+- Answer only from tool results, never from model memory. Cite the reference notes that
+  `describe` lists under `sources` (their title and url).
+- If the graph has no answer, say so plainly.
+- If a result reports `graph_errors` above 0, say the graph may be incomplete and run
+  `uv run python -m kg check`.

@@ -1,6 +1,7 @@
 ---
 type: "[[Standard]]"
 id: rdf-schema
+label: "RDF Schema"
 publishedBy: "[[w3c]]"
 version: "1.1"
 sources:

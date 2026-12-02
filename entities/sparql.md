@@ -1,6 +1,7 @@
 ---
 type: "[[Standard]]"
 id: sparql
+label: "SPARQL"
 publishedBy: "[[w3c]]"
 version: "1.1"
 sources:

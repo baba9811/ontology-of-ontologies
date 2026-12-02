@@ -1,6 +1,7 @@
 ---
 type: "[[Standard]]"
 id: json-ld
+label: "JSON-LD"
 publishedBy: "[[w3c]]"
 version: "1.1"
 sources:

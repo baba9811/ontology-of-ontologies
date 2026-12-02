@@ -1,6 +1,9 @@
 ---
 type: "[[Standard]]"
 id: prov-o
+label: "PROV-O"
+aliases:
+  - "PROV Ontology"
 publishedBy: "[[w3c]]"
 sources:
   - "[[w3c-prov-o]]"

@@ -1,6 +1,9 @@
 ---
 type: "[[Standard]]"
 id: owl-2
+label: "OWL 2"
+aliases:
+  - "OWL 2 Web Ontology Language"
 publishedBy: "[[w3c]]"
 version: "2"
 sources:
