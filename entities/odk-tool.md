@@ -5,7 +5,7 @@ label: "Ontology Development Kit"
 aliases:
   - "ODK"
 category: "[[ontology-toolbox]]"
-conformsTo:
+supports:
   - "[[rdf]]"
 sources:
   - "[[ontology-development-kit]]"

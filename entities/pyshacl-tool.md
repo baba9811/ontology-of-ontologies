@@ -3,7 +3,7 @@ type: "[[Tool]]"
 id: pyshacl-tool
 label: "pySHACL"
 category: "[[shacl-validator]]"
-conformsTo:
+supports:
   - "[[json-ld]]"
   - "[[owl-2]]"
   - "[[rdf]]"

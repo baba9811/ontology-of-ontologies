@@ -3,9 +3,8 @@ type: "[[Tool]]"
 id: linkml-tool
 label: "LinkML"
 category: "[[modeling-language]]"
-conformsTo:
+supports:
   - "[[json-ld]]"
-  - "[[owl-2]]"
   - "[[rdf]]"
   - "[[shacl]]"
   - "[[sparql]]"

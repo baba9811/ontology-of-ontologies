@@ -3,7 +3,7 @@ type: "[[Tool]]"
 id: robot-tool
 label: "ROBOT"
 category: "[[ontology-cli]]"
-conformsTo:
+supports:
   - "[[owl-2]]"
   - "[[rdf]]"
   - "[[sparql]]"

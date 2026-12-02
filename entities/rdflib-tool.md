@@ -3,7 +3,7 @@ type: "[[Tool]]"
 id: rdflib-tool
 label: "RDFLib"
 category: "[[rdf-library]]"
-conformsTo:
+supports:
   - "[[json-ld]]"
   - "[[rdf]]"
   - "[[sparql]]"

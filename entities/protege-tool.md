@@ -5,10 +5,9 @@ label: "Protégé"
 aliases:
   - "Protege"
 category: "[[ontology-editor]]"
-conformsTo:
+supports:
   - "[[owl-2]]"
   - "[[rdf]]"
-  - "[[turtle]]"
 sources:
   - "[[protege]]"
 ---

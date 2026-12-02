@@ -5,7 +5,7 @@ label: "rudof_mcp"
 aliases:
   - "rudof-mcp"
 category: "[[mcp-server]]"
-conformsTo:
+supports:
   - "[[json-ld]]"
   - "[[rdf]]"
   - "[[shacl]]"
