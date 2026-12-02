@@ -266,3 +266,40 @@ def test_graph_truncation_keeps_ref_connected(rich_vault):
 def test_graph_empty_ref_is_an_error(rich_vault):
     with pytest.raises(ReadError, match="no match for ''"):
         graph(validate(rich_vault), "")
+
+
+TTL_PREFIXES = (
+    "@prefix kb: <https://kyubum-ontology.example/> .\n"
+    "@prefix owl: <http://www.w3.org/2002/07/owl#> .\n"
+    "@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n"
+)
+
+
+def test_graph_skips_schema_vocabulary_but_not_reused_properties(rich_vault):
+    write_files(rich_vault, {
+        "ontology/extra.ttl": TTL_PREFIXES + "kb:Standard owl:disjointWith kb:Organization .\n",
+        "ontology/properties/seeAlso.md": '---\ntype: property\nid: seeAlso\ncomment: 관련\niri: "rdfs:seeAlso"\n---\n',
+        "entities/a.md": '---\ntype: "[[Standard]]"\nid: a\nseeAlso: "[[w3c]]"\n---\n',
+    })
+    text = graph(validate(rich_vault))["mermaid"]
+    assert "disjointWith" not in text
+    assert '|"seeAlso"|' in text
+
+
+def test_graph_ignores_blank_node_types(rich_vault):
+    write_files(rich_vault, {"ontology/extra.ttl": TTL_PREFIXES + "kb:sparql a [ a owl:Restriction ] .\n"})
+    assert 'n0["SPARQL (Standard)"]' in graph(validate(rich_vault), "sparql")["mermaid"]
+
+
+def test_graph_falls_back_to_full_iri_for_empty_local_names(rich_vault):
+    write_files(rich_vault, {
+        "ontology/extra.ttl": TTL_PREFIXES + "kb:sparql <https://example.org/rel/> <https://example.org/thing/> .\n",
+    })
+    text = graph(validate(rich_vault), "sparql")["mermaid"]
+    assert '|"https://example.org/rel/"|' in text
+    assert '["https://example.org/thing/"]' in text
+
+
+def test_graph_limit_is_capped_at_mermaid_max_edges(rich_vault):
+    with pytest.raises(ReadError, match="limit must be at most 500"):
+        graph(validate(rich_vault), limit=501)
