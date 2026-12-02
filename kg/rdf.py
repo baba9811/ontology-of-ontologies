@@ -182,7 +182,12 @@ class _Converter:
         add = (lambda triple: None) if note.path in self.external else self.graph.add
         keys = {str(k).casefold() for k in note.front}
         if "label" not in keys:
-            add((s, RDFS.label, Literal(note.name)))
+            # 라벨 없으면 출처가 밝힌 제목, 그것도 없으면 파일명
+            title = next((v for k, v in note.front.items() if str(k).casefold() == "title"), None)
+            if isinstance(title, str) and title:
+                add((s, RDFS.label, Literal(title, lang=_lang(title))))
+            else:
+                add((s, RDFS.label, Literal(note.name)))
         if note.kind == "class":
             add((s, RDF.type, OWL.Class))
 

@@ -80,7 +80,8 @@ dcterms, prov, schema.
   | Entity | `"[[Class]]"` or a list of them | `entities/`, `references/<group>/` | kebab-case or Korean |
 
 - **Reserved keys** (case ignored). Every kind: `type`, `id`, `label`, `comment`, `aliases`
-  (`skos:altLabel`); `tags` and `cssclasses` are ignored. Classes: `subClassOf`,
+  (`skos:altLabel`); `tags` and `cssclasses` are ignored. Without `label`, `rdfs:label` is the
+  note's `title`, else its file name. Classes: `subClassOf`,
   `equivalentClass`, `iri`. Properties: `domain`, `range`, `subPropertyOf`, `inverseOf`,
   `equivalentProperty`, `iri`. Entities: `sources`, links to reference notes
   (`prov:wasDerivedFrom`). Schema keys take a link, a CURIE or a full IRI.

@@ -122,6 +122,18 @@ def test_type_link_to_non_class_warns(tmp_path):
     assert has_warning(result, "type links to non-class", "entities/a.md")
 
 
+def test_label_defaults_to_title_then_file_name(tmp_path):
+    g = vault(tmp_path, {
+        "ontology/classes/Reference.md": REFERENCE,
+        "references/zep.md": '---\ntype: "[[Reference]]"\nid: zep\ntitle: "Zep: A Temporal Knowledge Graph"\n---\n',
+        "references/named.md": '---\ntype: "[[Reference]]"\nid: named\nlabel: Named\ntitle: Long Title\n---\n',
+        "references/bare.md": '---\ntype: "[[Reference]]"\nid: bare\n---\n',
+    }).graph
+    assert set(g.objects(KB.zep, RDFS.label)) == {Literal("Zep: A Temporal Knowledge Graph", lang="en")}
+    assert set(g.objects(KB.named, RDFS.label)) == {Literal("Named", lang="en")}
+    assert set(g.objects(KB.bare, RDFS.label)) == {Literal("bare")}
+
+
 def test_sources_maps_to_was_derived_from(tmp_path):
     result = vault(tmp_path, {
         "ontology/classes/Standard.md": STANDARD,

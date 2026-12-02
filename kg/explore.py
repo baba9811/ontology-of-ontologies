@@ -52,6 +52,11 @@ def label(kg: Build, node) -> str | None:
     return note.name if note else None
 
 
+def _display(kg: Build, node) -> str:
+    """Label, else CURIE — outside terms such as owl:Class carry no label."""
+    return label(kg, node) or term(kg.graph, node)
+
+
 def _local(node) -> str:
     return unquote(str(node).rsplit("/", 1)[-1].rsplit("#", 1)[-1])
 
@@ -92,8 +97,10 @@ def _score(fields: list[tuple[str, str]], query: str):
     return best
 
 
-def resolve(kg: Build, ref: str) -> URIRef:
-    """A CURIE, full IRI (bare or in <>) or exact name (label, alias, id, file name) to the one node it means."""
+def resolve(kg: Build, ref: str, among: set | None = None) -> URIRef:
+    """A CURIE, full IRI (bare or in <>) or exact name (label, alias, id, file name) to the one node it means.
+
+    `among` limits name matches to those nodes — a class lookup is not shadowed by a same-named title."""
     # CURIE 로 못 쓰는 IRI 는 결과에 <…> 로 찍힘 — urn: 등 http 밖 IRI 도 그대로 받음
     iri = URIRef(ref[1:-1]) if ref.startswith("<") and ref.endswith(">") else expand(ref)
     graph = kg.graph
@@ -102,17 +109,25 @@ def resolve(kg: Build, ref: str) -> URIRef:
     ):
         return iri
     wanted = _norm(ref)
-    hits = sorted(n for n in _candidates(kg) if any(text == wanted for _, text in _fields(kg, n)))
+    pool = _candidates(kg) if among is None else among
+    hits = sorted(n for n in pool if any(text == wanted for _, text in _fields(kg, n)))
     if len(hits) == 1:
         return hits[0]
     if hits:
-        names = ", ".join(f"{term(graph, n)} ({label(kg, n)})" for n in hits)
+        # 같은 이름의 문서·도구처럼 라벨이 겹칠 때 타입으로 구별
+        names = ", ".join(
+            f"{term(graph, n)} ({', '.join([_display(kg, n)] + sorted(_display(kg, t) for t in graph.objects(n, RDF.type)))})"
+            for n in hits
+        )
         raise ReadError(f"ambiguous '{ref}': {names}")
     raise ReadError(f"no match for '{ref}' — call find with part of the name")
 
 
 def _resolve_class(kg: Build, ref: str) -> URIRef:
-    cls = resolve(kg, ref)
+    try:
+        cls = resolve(kg, ref, among={c for c in kg.graph.subjects(RDF.type, OWL.Class) if isinstance(c, URIRef)})
+    except ReadError:
+        cls = resolve(kg, ref)  # 클래스 아닌 이름 — 그 노드로 풀어 아래에서 'not a class' 보고
     if (cls, RDF.type, OWL.Class) not in kg.graph:
         raise ReadError(f"'{ref}' is not a class")
     return cls
@@ -150,12 +165,17 @@ def find(kg: Build, text: str, type: str | None = None, limit: int = 10) -> dict
     return {"matches": matches, "graph_errors": len(kg.errors)}
 
 
+def _predicate_label(kg: Build, predicate) -> str | None:
+    """Label, or the reserved note key (sources, type) for predicates with none."""
+    return label(kg, predicate) or KEY_OF_RESERVED.get(predicate)
+
+
 def _fact(kg: Build, predicate, value) -> dict:
     graph = kg.graph
     literal = isinstance(value, Literal)
     return {
         "predicate": term(graph, predicate),
-        "predicate_label": label(kg, predicate),
+        "predicate_label": _predicate_label(kg, predicate),
         "value": term(graph, value),
         "value_label": None if literal else label(kg, value),
         "datatype": term(graph, value.datatype) if literal and value.datatype else None,
@@ -199,7 +219,7 @@ def describe(kg: Build, ref: str, limit: int = 50) -> dict:
                 "subject": term(graph, s),
                 "subject_label": label(kg, s),
                 "predicate": term(graph, p),
-                "predicate_label": label(kg, p),
+                "predicate_label": _predicate_label(kg, p),
             }
             for s, p in incoming[:limit]
         ],
@@ -216,12 +236,18 @@ def _values(objects: list) -> str | None:
     return "mixed" if len(kinds) == 2 else ("literal" if True in kinds else "link")
 
 
-def _common_type(kg: Build, nodes) -> str | None:
-    counts = Counter(t for n in nodes for t in kg.graph.objects(n, RDF.type))
+def _common_types(kg: Build, nodes) -> str | None:
+    """Each node's most specific types, most frequent first: 'Paper | Methodology'."""
+    graph = kg.graph
+    counts = Counter()
+    for node in set(nodes):
+        types = set(graph.objects(node, RDF.type))
+        # 하위 클래스와 함께 단언된 상위 클래스는 뺌 — Paper·Reference 이중 타입이 둘로 세지지 않게
+        supers = {s for t in types for s in graph.transitive_objects(t, RDFS.subClassOf) if s != t}
+        counts.update(types - supers)
     if not counts:
         return None
-    top = max(counts.values())
-    return label(kg, min((t for t, c in counts.items() if c == top), key=str))
+    return " | ".join(_display(kg, t) for t, _ in sorted(counts.items(), key=lambda tc: (-tc[1], str(tc[0]))))
 
 
 def _reads(kg: Build, predicate: URIRef, name: str) -> str:
@@ -229,14 +255,14 @@ def _reads(kg: Build, predicate: URIRef, name: str) -> str:
     graph = kg.graph
     pairs = list(graph.subject_objects(predicate))
     domain = graph.value(predicate, RDFS.domain)
-    subject = label(kg, domain) if domain is not None else _common_type(kg, [s for s, _ in pairs])
+    subject = label(kg, domain) if domain is not None else _common_types(kg, [s for s, _ in pairs])
     range_ = graph.value(predicate, RDFS.range)
     if range_ is not None:
         obj = term(graph, range_) if str(range_).startswith(str(XSD)) else label(kg, range_)
     elif pairs and all(isinstance(o, Literal) for _, o in pairs):
         obj = "literal"
     else:
-        obj = _common_type(kg, [o for _, o in pairs if isinstance(o, URIRef)])
+        obj = _common_types(kg, [o for _, o in pairs if isinstance(o, URIRef)])
     return f"{subject or '?'} —{name}→ {obj or '?'}"
 
 

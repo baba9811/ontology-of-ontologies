@@ -84,7 +84,7 @@ def test_describe_ambiguous_lists_candidates(rich_vault):
     with pytest.raises(ReadError) as info:
         describe(validate(rich_vault), "Dup")
     assert str(info.value).startswith("ambiguous 'Dup':")
-    assert "kb:d1" in str(info.value) and "kb:d2" in str(info.value)
+    assert "kb:d1 (Dup, Standard)" in str(info.value) and "kb:d2 (Dup, Standard)" in str(info.value)
 
 
 def test_describe_unknown(kg):
@@ -137,6 +137,39 @@ def test_overview_outside_iri_property(kg, rich_vault):
     assert (title["iri"], title["comment"], title["uses"], title["values"]) == ("dcterms:title", "제목", 1, "literal")
     assert title["reads"] == "Reference —title→ literal"
     assert "dcterms:title" not in [u["iri"] for u in overview["undeclared"]]
+
+
+def test_overview_reads_lists_every_most_specific_type(rich_vault):
+    write_files(rich_vault, {
+        "ontology/classes/Paper.md": '---\ntype: class\nid: Paper\ncomment: 논문\nsubClassOf: "[[Reference]]"\n---\n',
+        "references/p1.md": '---\ntype: ["[[Reference]]", "[[Paper]]"]\nid: p1\ncites: ["[[sparql]]", "[[w3c]]"]\n---\n',
+        "references/p2.md": '---\ntype: ["[[Reference]]", "[[Paper]]"]\nid: p2\ncites: "[[개념]]"\n---\n',
+        "entities/org2.md": '---\ntype: "[[Organization]]"\nid: org2\nsources: ["[[src]]"]\ncites: "[[sparql]]"\n---\n',
+    })
+    cites = entry(schema(validate(rich_vault), rich_vault)["undeclared"], "iri", "kb:cites")
+    assert cites["reads"] == "Paper | Organization —cites→ Standard | Organization"
+
+
+def test_overview_reads_unlabeled_type_as_curie(rich_vault):
+    write_files(rich_vault, {
+        "entities/rel.md": '---\ntype: "[[Standard]]"\nid: rel\nsources: ["[[src]]"]\nrelatedTo: "[[Standard]]"\n---\n',
+    })
+    related = entry(schema(validate(rich_vault), rich_vault)["undeclared"], "iri", "kb:relatedTo")
+    assert related["reads"] == "Standard —relatedTo→ owl:Class"
+
+
+def test_title_matching_a_class_name(rich_vault):
+    write_files(rich_vault, {"references/p.md": '---\ntype: "[[Reference]]"\nid: p\ntitle: Standard\n---\n'})
+    kg = validate(rich_vault)
+    with pytest.raises(ReadError, match=r"kb:Standard \(Standard, owl:Class\)"):
+        describe(kg, "Standard")
+    assert schema(kg, rich_vault, "Standard")["class"]["iri"] == "kb:Standard"
+    assert first(find(kg, "sparql", type="Standard"))["iri"] == "kb:sparql"
+
+
+def test_describe_names_reserved_predicates(kg):
+    incoming = describe(kg, "kb:src")["incoming"]
+    assert {i["predicate_label"] for i in incoming} == {"sources"}
 
 
 def test_overview_undeclared_keys(kg, rich_vault):
@@ -195,6 +228,8 @@ def test_describe_keeps_every_value_of_a_source_fact(rich_vault):
 def test_find_type_must_be_a_class(kg):
     with pytest.raises(ReadError, match="^'kb:sparql' is not a class$"):
         find(kg, "sparql", type="kb:sparql")
+    with pytest.raises(ReadError, match="^'SPARQL' is not a class$"):
+        find(kg, "sparql", type="SPARQL")
 
 
 def test_graph_neighbourhood_labels_arcs(kg):
@@ -204,7 +239,8 @@ def test_graph_neighbourhood_labels_arcs(kg):
     assert '    n0 -->|"publishedBy"| ' in text
     assert '|"buildsOn"|' in text and '|"sources"|' in text
     assert "W3C (Organization)" in text
-    assert "rdf:type" not in text and "|type|" not in text and "Source Title" not in text
+    assert "rdf:type" not in text and "|type|" not in text and "example.org" not in text
+    assert text.count("Source Title") == 1 and '["Source Title (Reference)"]' in text
 
 
 def test_graph_depth_two_reaches_further(kg):

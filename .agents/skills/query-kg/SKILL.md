@@ -27,7 +27,8 @@ Add `--json` to any CLI read for machine-readable output.
 ## Order
 
 1. `schema` first. Read the classes, the properties and their `reads` line (the direction
-   of each relation), and the undeclared keys, which are queryable like declared ones.
+   of each relation; `A | B` lists every type seen, most frequent first), and the undeclared
+   keys, which are queryable like declared ones.
 2. `schema CLASS` when the question is about one kind of thing.
 3. `find` the things the question names. Take IRIs from its result.
 4. `describe` each one. It often answers the question with no SPARQL at all.
