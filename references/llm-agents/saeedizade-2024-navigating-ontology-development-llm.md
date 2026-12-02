@@ -1,5 +1,7 @@
 ---
-type: "[[Reference]]"
+type:
+  - "[[Reference]]"
+  - "[[Paper]]"
 id: saeedizade-2024-navigating-ontology-development-llm
 title: "Navigating Ontology Development with Large Language Models"
 url: https://2024.eswc-conferences.org/wp-content/uploads/2024/04/146640137.pdf

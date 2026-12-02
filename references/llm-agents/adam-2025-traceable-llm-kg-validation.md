@@ -1,5 +1,7 @@
 ---
-type: "[[Reference]]"
+type:
+  - "[[Reference]]"
+  - "[[Paper]]"
 id: adam-2025-traceable-llm-kg-validation
 title: "Traceable LLM-based validation of statements in knowledge graphs"
 url: https://arxiv.org/abs/2409.07507

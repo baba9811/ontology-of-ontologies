@@ -1,5 +1,7 @@
 ---
-type: "[[Reference]]"
+type:
+  - "[[Reference]]"
+  - "[[Paper]]"
 id: li-2026-llm-ontology-engineering-slr
 title: "Large Language Models for Ontology Engineering: A Systematic Literature Review"
 url: https://semantic-web-journal.net/node/4001

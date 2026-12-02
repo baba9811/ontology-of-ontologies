@@ -1,5 +1,7 @@
 ---
-type: "[[Reference]]"
+type:
+  - "[[Reference]]"
+  - "[[Paper]]"
 id: lippolis-2025-ontology-generation-llm
 title: "Ontology Generation using Large Language Models"
 url: https://arxiv.org/abs/2503.05388

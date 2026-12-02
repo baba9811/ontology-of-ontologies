@@ -1,5 +1,7 @@
 ---
-type: "[[Reference]]"
+type:
+  - "[[Reference]]"
+  - "[[Paper]]"
 id: bouzelat-2026-mcp-over-sparql
 title: "MCP-over-SPARQL: Giving AI the tools to query knowledge graphs"
 url: https://ceur-ws.org/Vol-4293/paper15.pdf

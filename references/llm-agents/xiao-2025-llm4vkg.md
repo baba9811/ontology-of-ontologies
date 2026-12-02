@@ -1,5 +1,7 @@
 ---
-type: "[[Reference]]"
+type:
+  - "[[Reference]]"
+  - "[[Paper]]"
 id: xiao-2025-llm4vkg
 title: "LLM4VKG: Leveraging Large Language Models for Virtual Knowledge Graph Construction"
 url: https://www.ijcai.org/proceedings/2025/525

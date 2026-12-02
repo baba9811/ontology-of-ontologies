@@ -1,5 +1,7 @@
 ---
-type: "[[Reference]]"
+type:
+  - "[[Reference]]"
+  - "[[Paper]]"
 id: lippolis-2025-llm-assisting-ontology-evaluation
 title: "Large Language Models Assisting Ontology Evaluation"
 url: https://arxiv.org/abs/2507.14552

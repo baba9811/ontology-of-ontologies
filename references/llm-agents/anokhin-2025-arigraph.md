@@ -1,5 +1,7 @@
 ---
-type: "[[Reference]]"
+type:
+  - "[[Reference]]"
+  - "[[Paper]]"
 id: anokhin-2025-arigraph
 title: "AriGraph: Learning Knowledge Graph World Models with Episodic Memory for LLM Agents"
 url: https://www.ijcai.org/proceedings/2025/2

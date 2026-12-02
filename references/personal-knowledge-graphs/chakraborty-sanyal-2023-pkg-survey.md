@@ -1,5 +1,7 @@
 ---
-type: "[[Reference]]"
+type:
+  - "[[Reference]]"
+  - "[[Paper]]"
 id: chakraborty-sanyal-2023-pkg-survey
 title: "A comprehensive survey of personal knowledge graphs"
 url: https://doi.org/10.1002/widm.1513

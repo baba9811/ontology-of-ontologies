@@ -1,5 +1,7 @@
 ---
-type: "[[Reference]]"
+type:
+  - "[[Reference]]"
+  - "[[Paper]]"
 id: zhang-2024-ontochat
 title: "OntoChat: a Framework for Conversational Ontology Engineering using Language Models"
 url: https://arxiv.org/abs/2403.05921

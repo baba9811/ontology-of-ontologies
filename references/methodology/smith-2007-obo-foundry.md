@@ -1,5 +1,7 @@
 ---
-type: "[[Reference]]"
+type:
+  - "[[Reference]]"
+  - "[[Paper]]"
 id: smith-2007-obo-foundry
 title: "The OBO Foundry: coordinated evolution of ontologies to support biomedical data integration"
 url: https://doi.org/10.1038/nbt1346

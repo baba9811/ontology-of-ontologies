@@ -1,5 +1,7 @@
 ---
-type: "[[Reference]]"
+type:
+  - "[[Reference]]"
+  - "[[Paper]]"
 id: sauermann-2007-pimo
 title: "PIMO – A Framework for Representing Personal Information Models"
 url: https://av.dfki.de/publications/pimo-a-framework-for-representing-personal-information-models/
@@ -19,6 +21,7 @@ subject:
   - "[[personal-knowledge-graph]]"
 uses:
   - "[[rdf-schema]]"
+  - "[[rdf]]"
 ---
 
 상위·중간·사용자 층으로 나눈 고전적 개인 정보 모델 온톨로지(I-SEMANTICS 2007).

@@ -1,5 +1,7 @@
 ---
-type: "[[Reference]]"
+type:
+  - "[[Reference]]"
+  - "[[Paper]]"
 id: tsaneva-2025-kg-validation-llm-human
 title: "Knowledge graph validation by integrating LLMs and human-in-the-loop"
 url: https://research.wu.ac.at/de/publications/519488b5-a4aa-4686-b6f1-2121053de758

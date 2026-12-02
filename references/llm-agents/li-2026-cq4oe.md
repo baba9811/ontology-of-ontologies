@@ -1,5 +1,7 @@
 ---
-type: "[[Reference]]"
+type:
+  - "[[Reference]]"
+  - "[[Paper]]"
 id: li-2026-cq4oe
 title: "CQ4OE: A benchmark for assessing LLM-assisted ontology generation from competency questions"
 url: https://arxiv.org/abs/2609.26029

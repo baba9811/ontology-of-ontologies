@@ -1,5 +1,7 @@
 ---
-type: "[[Reference]]"
+type:
+  - "[[Reference]]"
+  - "[[Paper]]"
 id: wilkinson-2016-fair-principles
 title: "The FAIR Guiding Principles for scientific data management and stewardship"
 url: https://doi.org/10.1038/sdata.2016.18

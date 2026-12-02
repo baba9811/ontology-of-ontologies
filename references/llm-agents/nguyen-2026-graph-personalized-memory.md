@@ -1,5 +1,7 @@
 ---
-type: "[[Reference]]"
+type:
+  - "[[Reference]]"
+  - "[[Paper]]"
 id: nguyen-2026-graph-personalized-memory
 title: "Graph-Based Personalized Memory for LLM Agents: Representation, Evolution, Retrieval, and Evaluation"
 url: https://arxiv.org/abs/2609.08599

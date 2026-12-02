@@ -48,6 +48,17 @@ def test_type_must_be_reference(tmp_path):
     assert "type" in errors[0]
 
 
+def test_type_list_with_reference_passes(tmp_path):
+    paper = VALID.replace('type: "[[Reference]]"', 'type:\n  - "[[Reference]]"\n  - "[[Paper]]"')
+    assert check_note(write(tmp_path, paper)) == []
+
+
+def test_type_list_without_reference_fails(tmp_path):
+    errors = check_note(write(tmp_path, VALID.replace('type: "[[Reference]]"', 'type:\n  - "[[Paper]]"')))
+    assert len(errors) == 1
+    assert "type" in errors[0]
+
+
 def test_verified_must_be_bool(tmp_path):
     errors = check_note(write(tmp_path, VALID.replace("verified: true", "verified: yes please")))
     assert len(errors) == 1

@@ -1,5 +1,7 @@
 ---
-type: "[[Reference]]"
+type:
+  - "[[Reference]]"
+  - "[[Paper]]"
 id: balog-kenter-2019-pkg-research-agenda
 title: "Personal Knowledge Graphs: A Research Agenda"
 url: https://krisztianbalog.com/files/ictir2019-pkg.pdf

@@ -1,5 +1,7 @@
 ---
-type: "[[Reference]]"
+type:
+  - "[[Reference]]"
+  - "[[Paper]]"
 id: qiang-2025-agent-om
 title: "Agent-OM: Leveraging LLM Agents for Ontology Matching"
 url: https://arxiv.org/abs/2312.00326

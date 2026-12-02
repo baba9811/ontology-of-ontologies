@@ -1,5 +1,7 @@
 ---
-type: "[[Reference]]"
+type:
+  - "[[Reference]]"
+  - "[[Paper]]"
 id: xu-2025-a-mem
 title: "A-MEM: Agentic Memory for LLM Agents"
 url: https://arxiv.org/abs/2502.12110

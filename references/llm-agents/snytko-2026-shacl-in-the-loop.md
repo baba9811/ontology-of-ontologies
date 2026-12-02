@@ -1,5 +1,7 @@
 ---
-type: "[[Reference]]"
+type:
+  - "[[Reference]]"
+  - "[[Paper]]"
 id: snytko-2026-shacl-in-the-loop
 title: "SHACL-in-the-Loop: Enhancing Structural Conformance in Agentic Knowledge Graph Construction"
 url: https://ceur-ws.org/Vol-4335/paper3.pdf

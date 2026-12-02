@@ -1,5 +1,7 @@
 ---
-type: "[[Reference]]"
+type:
+  - "[[Reference]]"
+  - "[[Paper]]"
 id: shimizu-2025-accelerating-kg-ontology-engineering-llm
 title: "Accelerating Knowledge Graph and Ontology Engineering With Large Language Models"
 url: https://corescholar.libraries.wright.edu/cse/684/

@@ -1,5 +1,7 @@
 ---
-type: "[[Reference]]"
+type:
+  - "[[Reference]]"
+  - "[[Paper]]"
 id: skjaeveland-2023-pkg-ecosystem
 title: "An Ecosystem for Personal Knowledge Graphs: A Survey and Research Roadmap"
 url: https://arxiv.org/abs/2304.09572

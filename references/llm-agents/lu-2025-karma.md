@@ -1,5 +1,7 @@
 ---
-type: "[[Reference]]"
+type:
+  - "[[Reference]]"
+  - "[[Paper]]"
 id: lu-2025-karma
 title: "KARMA: Leveraging Multi-Agent LLMs for Automated Knowledge Graph Enrichment"
 url: https://arxiv.org/abs/2502.06472

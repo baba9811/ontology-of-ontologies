@@ -1,5 +1,7 @@
 ---
-type: "[[Reference]]"
+type:
+  - "[[Reference]]"
+  - "[[Paper]]"
 id: menotti-2025-provenance-nanopublications
 title: "Provenance-driven nanopublications: representing source lineage and trust networks for multi-source assertions"
 url: https://zenodo.org/records/18256289

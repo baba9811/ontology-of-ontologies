@@ -1,5 +1,7 @@
 ---
-type: "[[Reference]]"
+type:
+  - "[[Reference]]"
+  - "[[Paper]]"
 id: chao-2026-stale
 title: "STALE: Can LLM Agents Know When Their Memories Are No Longer Valid?"
 url: https://arxiv.org/abs/2605.06527

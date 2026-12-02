@@ -1,5 +1,7 @@
 ---
-type: "[[Reference]]"
+type:
+  - "[[Reference]]"
+  - "[[Paper]]"
 id: chhikara-2025-mem0
 title: "Mem0: Building Production-Ready AI Agents with Scalable Long-Term Memory"
 url: https://arxiv.org/abs/2504.19413

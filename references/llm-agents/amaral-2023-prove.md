@@ -1,5 +1,7 @@
 ---
-type: "[[Reference]]"
+type:
+  - "[[Reference]]"
+  - "[[Paper]]"
 id: amaral-2023-prove
 title: "ProVe: A pipeline for automated provenance verification of knowledge graphs against textual sources"
 url: https://arxiv.org/abs/2210.14846

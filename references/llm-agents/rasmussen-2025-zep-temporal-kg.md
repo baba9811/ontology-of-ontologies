@@ -1,5 +1,7 @@
 ---
-type: "[[Reference]]"
+type:
+  - "[[Reference]]"
+  - "[[Paper]]"
 id: rasmussen-2025-zep-temporal-kg
 title: "Zep: A Temporal Knowledge Graph Architecture for Agent Memory"
 url: https://arxiv.org/abs/2501.13956

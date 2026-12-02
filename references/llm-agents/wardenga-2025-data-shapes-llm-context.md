@@ -1,5 +1,7 @@
 ---
-type: "[[Reference]]"
+type:
+  - "[[Reference]]"
+  - "[[Paper]]"
 id: wardenga-2025-data-shapes-llm-context
 title: "Leveraging Data Shapes in Large Language Model Contexts for Question Answering on Public and Private Knowledge Graphs"
 url: https://ceur-ws.org/Vol-4094/paper1.pdf
@@ -21,6 +23,7 @@ uses:
   - "[[shacl]]"
   - "[[large-language-model]]"
   - "[[rdflib-tool]]"
+  - "[[rdf]]"
 ---
 
 KG 에서 추출한 ShEx·SHACL 데이터 셰이프를 프롬프트 맥락에 넣어 SPARQL 생성 정확도를 높이는 파이프라인(Text2SPARQL 챌린지).

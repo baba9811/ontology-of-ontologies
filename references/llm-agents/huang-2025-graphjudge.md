@@ -1,5 +1,7 @@
 ---
-type: "[[Reference]]"
+type:
+  - "[[Reference]]"
+  - "[[Paper]]"
 id: huang-2025-graphjudge
 title: "Can LLMs be Good Graph Judge for Knowledge Graph Construction?"
 url: https://aclanthology.org/2025.emnlp-main.554/

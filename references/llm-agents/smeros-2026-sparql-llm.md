@@ -1,5 +1,7 @@
 ---
-type: "[[Reference]]"
+type:
+  - "[[Reference]]"
+  - "[[Paper]]"
 id: smeros-2026-sparql-llm
 title: "SPARQL-LLM: Real-Time SPARQL Query Generation from Natural Language Questions"
 url: https://arxiv.org/abs/2512.14277

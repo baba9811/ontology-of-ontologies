@@ -48,7 +48,7 @@ Add a top-level folder only for a new kind of material, never as a bucket (`misc
 
   | Property | Value |
   | --- | --- |
-  | `type` | `"[[Reference]]"` (a link to the `Reference` class note) |
+  | `type` | `"[[Reference]]"` (a link to the `Reference` class note); a paper — journal, conference or workshop paper, or preprint — is the list `["[[Reference]]", "[[Paper]]"]` |
   | `title` | Title as the source states it |
   | `url` | `http(s)://` URL of the source — DOI URL for papers, or an author/institutional open copy when the DOI resolver blocks automated access (keep the DOI in `doi`) |
   | `tier` | `primary` · `peer-reviewed` · `authoritative-doc` · `secondary` |

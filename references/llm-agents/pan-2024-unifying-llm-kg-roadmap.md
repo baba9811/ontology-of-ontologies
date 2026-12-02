@@ -1,5 +1,7 @@
 ---
-type: "[[Reference]]"
+type:
+  - "[[Reference]]"
+  - "[[Paper]]"
 id: pan-2024-unifying-llm-kg-roadmap
 title: "Unifying Large Language Models and Knowledge Graphs: A Roadmap"
 url: https://arxiv.org/abs/2306.08302

@@ -1,5 +1,7 @@
 ---
-type: "[[Reference]]"
+type:
+  - "[[Reference]]"
+  - "[[Paper]]"
 id: kinjo-2026-togomcp
 title: "TogoMCP: natural language querying of life-science knowledge graphs via schema-guided LLMs and the Model Context Protocol"
 url: https://academic.oup.com/database/article/doi/10.1093/database/baag042/8741313

@@ -3,6 +3,6 @@ SELECT ?kind ?node ?name WHERE {
   ?node kb:uses kb:competency-question .
   { ?node a kb:Methodology ; rdfs:label ?name . BIND("방법론" AS ?kind) }
   UNION
-  { ?node a kb:Reference ; dcterms:title ?name . BIND("논문" AS ?kind) }
+  { ?node a kb:Paper ; dcterms:title ?name . BIND("논문" AS ?kind) }
 }
 ORDER BY ?kind ?name

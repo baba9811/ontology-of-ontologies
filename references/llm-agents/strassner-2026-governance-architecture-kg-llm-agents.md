@@ -1,5 +1,7 @@
 ---
-type: "[[Reference]]"
+type:
+  - "[[Reference]]"
+  - "[[Paper]]"
 id: strassner-2026-governance-architecture-kg-llm-agents
 title: "Governance Architecture for Knowledge Graph Construction Using LLM Agents"
 url: https://ceur-ws.org/Vol-4335/paper1.pdf
