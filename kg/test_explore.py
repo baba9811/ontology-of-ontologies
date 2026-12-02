@@ -1,11 +1,13 @@
 import unicodedata
 
 import pytest
+from rdflib import URIRef
 
 from kg.conftest import write_files
-from kg.explore import describe, find, graph, schema
+from kg.explore import describe, find, graph, resolve, schema
+from kg.rdf import KB
 from kg.shapes import validate
-from kg.sparql import ReadError, run_query
+from kg.sparql import ReadError, run_query, term
 
 
 @pytest.fixture
@@ -319,14 +321,28 @@ def test_describe_comment_of_outside_iri_property(rich_vault):
     assert describe(validate(rich_vault), "title")["comment"] == "제목"
 
 
-def test_printed_iris_are_accepted_back(rich_vault):
+def test_printed_iris_read_back(rich_vault):
     write_files(rich_vault, {
-        "ontology/extra.ttl": "@prefix foaf: <http://xmlns.com/foaf/0.1/> .\n"
-        "<https://kyubum-ontology.example/sparql> foaf:homepage <https://example.org/sparql> .\n",
+        "ontology/extra.ttl": TTL_PREFIXES + "@prefix foaf: <http://xmlns.com/foaf/0.1/> .\n"
+        "kb:sparql foaf:homepage <https://example.org/sparql> ; <urn:example:homepage> kb:w3c ;\n"
+        "    <https://kyubum-ontology.example/topic.> kb:w3c .\n",
+        "entities/spaced.md": '---\ntype: "[[Standard]]"\nid: spaced\n"has space": "[[w3c]]"\n---\n',
     })
     kg = validate(rich_vault)
-    printed = [f["predicate"] for f in describe(kg, "sparql")["outgoing"]]
-    homepage = next(p for p in printed if "homepage" in p)
-    assert describe(kg, homepage)["iri"] == homepage
-    rows = run_query(kg.graph, f"SELECT ?o WHERE {{ kb:sparql {homepage} ?o }}")["rows"]
-    assert rows == [{"o": "<https://example.org/sparql>"}]
+    printed = {}
+    for subject in (KB.sparql, KB.spaced):
+        for s, p, o in kg.graph.triples((subject, None, None)):
+            printed |= {node: term(kg.graph, node) for node in (s, p, o) if isinstance(node, URIRef)}
+    assert printed[KB["개념"]] == "kb:개념"
+    assert printed[URIRef("urn:example:homepage")] == "<urn:example:homepage>"
+    assert printed[KB["topic."]] == "<https://kyubum-ontology.example/topic.>"
+    assert printed[KB["has%20space"]] == "<https://kyubum-ontology.example/has%20space>"
+    for node, token in printed.items():
+        assert resolve(kg, token) == node
+        rows = run_query(kg.graph, f"SELECT ?x WHERE {{ VALUES ?x {{ {token} }} }}")["rows"]
+        assert rows == [{"x": token}]
+
+
+def test_describe_keeps_an_empty_comment(rich_vault):
+    write_files(rich_vault, {"ontology/extra.ttl": TTL_PREFIXES + 'kb:loose rdfs:comment "" .\n'})
+    assert describe(validate(rich_vault), "kb:loose")["comment"] == ""

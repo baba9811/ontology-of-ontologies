@@ -5,11 +5,11 @@ from pathlib import Path
 
 from rdflib import Graph, Literal, URIRef
 from rdflib.plugins.sparql import prepareQuery
-from rdflib.plugins.sparql.parser import parseUpdate
+from rdflib.plugins.sparql.parser import PN_LOCAL, parseUpdate
 from rdflib.plugins.sparql.sparql import Query
 
 from kg.notes import vault_files
-from kg.rdf import PREFIXES
+from kg.rdf import ID_PATTERN, PREFIXES
 
 QUERY_DIR = "ontology/queries/"
 QUESTION = "# question:"
@@ -25,7 +25,11 @@ def term(graph: Graph, node) -> str | None:
     if node is None:
         return None
     if isinstance(node, URIRef):
-        return graph.namespace_manager.normalizeUri(node)
+        # CURIE 는 SPARQL 과 resolve 둘 다 읽을 수 있을 때만 — `kb:topic.`·`kb:a%20b` 는 <IRI> 로
+        prefix, sep, local = graph.namespace_manager.normalizeUri(node).partition(":")
+        if sep and prefix in PREFIXES and PN_LOCAL.re.fullmatch(local) and ID_PATTERN.fullmatch(local):
+            return f"{prefix}:{local}"
+        return f"<{node}>"
     if isinstance(node, Literal):
         return str(node)
     return node.n3()
@@ -96,7 +100,7 @@ def run_query(graph: Graph, text: str, limit: int = 100) -> dict:
     try:
         return _evaluate(graph, _Timed(graph, QUERY_SECONDS), prepared, limit)
     except _Timeout:
-        raise ReadError(f"query timed out after {QUERY_SECONDS} s — use more specific patterns") from None
+        raise ReadError(f"query timed out after {QUERY_SECONDS} s of graph lookups — use more specific patterns") from None
     except Exception as exc:  # 문법은 맞아도 rdflib 이 실행 못 하는 질의 — 결과 순회 중에 터짐
         message = str(exc).splitlines()[0] if str(exc) else type(exc).__name__
         raise ReadError(f"SPARQL evaluation error: {message}") from None

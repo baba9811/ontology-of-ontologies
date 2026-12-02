@@ -94,9 +94,8 @@ def _score(fields: list[tuple[str, str]], query: str):
 
 def resolve(kg: Build, ref: str) -> URIRef:
     """A CURIE, full IRI (bare or in <>) or exact name (label, alias, id, file name) to the one node it means."""
-    if ref.startswith("<") and ref.endswith(">"):
-        ref = ref[1:-1]  # 알려진 prefix 밖의 IRI 는 결과에 <…> 로 찍힘
-    iri = expand(ref)
+    # CURIE 로 못 쓰는 IRI 는 결과에 <…> 로 찍힘 — urn: 등 http 밖 IRI 도 그대로 받음
+    iri = URIRef(ref[1:-1]) if ref.startswith("<") and ref.endswith(">") else expand(ref)
     graph = kg.graph
     if iri is not None and (
         iri in kg.notes or (iri, None, None) in graph or (None, None, iri) in graph or (None, iri, None) in graph
@@ -184,7 +183,9 @@ def describe(kg: Build, ref: str, limit: int = 50) -> dict:
         sources.append({"iri": term(graph, source), "label": label(kg, source), "facts": facts})
     note = kg.notes.get(node)
     # iri 로 바깥 용어를 재사용한 노트는 그래프에 comment 를 쓰지 않음 — 노트 값으로 보충
-    comment = graph.value(node, RDFS.comment) or (prop(note.front, "comment") if note else None)
+    comment = graph.value(node, RDFS.comment)
+    if comment is None and note is not None:
+        comment = prop(note.front, "comment")
     return {
         "iri": term(graph, node),
         "label": label(kg, node),

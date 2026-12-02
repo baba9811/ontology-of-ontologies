@@ -114,11 +114,14 @@ def test_check_fails_on_broken_example(tmp_path, capsys):
 
 
 def test_examples_command_json(tmp_path, capsys):
-    root = vault(tmp_path, **{"ontology/queries/q.rq": "# question: 표준은?\nASK { ?s a kb:Standard }\n"})
+    root = vault(tmp_path, **{
+        "ontology/queries/q.rq": "# question: 표준은?\nASK { ?s a kb:Standard }\n",
+        "entities/bad.md": '---\ntype: "[[Nope]]"\nid: bad\n---\n',
+    })
     assert main(["examples", "--json"], root=root) == 0
     listing = json.loads(capsys.readouterr().out)
     assert listing["examples"][0]["question"] == "표준은?"
-    assert listing["graph_errors"] == 0
+    assert listing["graph_errors"] == 1
 
 
 def test_query_json_reports_graph_errors(tmp_path, capsys):
