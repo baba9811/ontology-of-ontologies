@@ -3,8 +3,9 @@
 Personal Obsidian vault for ontology work. It holds two kinds of material:
 
 - **Notes** — Markdown study and concept notes, written and read in Obsidian.
-- **Ontology files** — formal ontologies in Turtle (`.ttl`), edited outside Obsidian
-  (VS Code, Protégé) and validated on commit.
+- **A knowledge graph** — class, property and entity notes whose front matter `kg/` converts
+  to RDF, plus optional hand-written Turtle. The schema is open: new keys and types may
+  appear as material is added, and declaring them is optional.
 
 The owner writes in Obsidian; agents edit the files directly. Both must follow the rules below.
 
@@ -15,20 +16,25 @@ The owner writes in Obsidian; agents edit the files directly. Both must follow t
 | `notes/` | Study and concept notes. Obsidian's default folder for new notes. |
 | `references/<group>/` | One note per trusted source. Groups: `standards`, `methodology`, `personal-knowledge-graphs`, `tooling`. |
 | `references/references.base` | Obsidian Bases table over every reference note. |
-| `ontology/` | Turtle modules. SHACL shapes go in `ontology/shapes/`. |
-| `templates/` | Obsidian templates (`reference-note.md`). |
+| `entities/` | Entity notes, one thing per note, and `entities.base`. |
+| `ontology/` | Schema notes in `classes/` and `properties/`, SPARQL examples in `queries/`, SHACL shapes in `shapes/`, hand-written Turtle modules, `schema.base`. |
+| `templates/` | Obsidian templates: `reference-note`, `class-note`, `property-note`, `entity-note`. |
+| `kg/` | Notes → RDF converter and its CLI (Python, run with `uv`). |
 | `lint/` | Commit-time check code and its tests (Python, run with `uv`). |
+| `inbox/` | Raw sources (papers, PDFs) waiting to be ingested. Git-ignored except `.gitkeep`. |
 | `.obsidian/` | Shared vault settings. Per-device `workspace*.json` is git-ignored. |
 
 Add a top-level folder only for a new kind of material, never as a bucket (`misc/`, `utils/`).
 
 ## Notes
 
-- **Internal links are relative Markdown links**, e.g. `[OWL 2 Primer](../references/standards/w3c-owl-2-primer.md)`.
-  Never write `[[wikilinks]]`. Obsidian is configured to generate relative Markdown links and
-  to update them on rename; a link broken by a move outside Obsidian fails the commit.
-- **No internal links inside properties.** Obsidian supports only `[[...]]` there, which the
-  link checker cannot follow. Put links in the note body.
+- **Body links are relative Markdown links**, e.g. `[OWL 2 Primer](../references/standards/w3c-owl-2-primer.md)`.
+  Never write `[[wikilinks]]` in the body. Obsidian is configured to generate relative Markdown
+  links and to update them on rename; a link broken by a move outside Obsidian fails the commit.
+- **Property links are quoted wikilinks**, `publishedBy: "[[w3c]]"` — what Obsidian's property
+  editor writes. `kg` resolves and checks them; a dangling one fails the commit.
+- **Note names are unique across the vault, ignoring case**, because a wikilink resolves by
+  name. That is why templates carry a `-note` suffix.
 - **File names never contain spaces** — use `-` (a space becomes `%20` in a Markdown link).
   English names are lowercase kebab-case; Korean names are fine.
 - Properties are YAML front matter that Obsidian rewrites itself. Do not reflow it by hand.
@@ -59,12 +65,46 @@ Add a top-level folder only for a new kind of material, never as a bucket (`misc
 
 ## Ontology
 
-- Turtle only, one module per file, shapes in `ontology/shapes/`.
-- The base IRI is chosen when the first module is created; record it here when it is.
+Notes are the source of truth; `kg/` turns them into RDF. Base IRI
+`https://kyubum-ontology.example/` (prefix `kb:`). Known prefixes: rdf, rdfs, owl, xsd, skos,
+dcterms, prov, schema.
+
+- A note is in the graph if and only if its front matter has `type`. Notes under `templates/`,
+  `docs/` and `inbox/` never are.
+
+  | Kind | `type` | Folder | File name |
+  | --- | --- | --- | --- |
+  | Class | `class` | `ontology/classes/` | UpperCamelCase (`Standard`) |
+  | Property | `property` | `ontology/properties/` | lowerCamelCase (`publishedBy`) |
+  | Entity | `"[[Class]]"` or a list of them | `entities/`, `references/<group>/` | kebab-case or Korean |
+
+- **Reserved keys.** Every kind: `type`, `id`, `label`, `comment`, `aliases`
+  (`skos:altLabel`); `tags` and `cssclasses` are ignored. Classes: `subClassOf`,
+  `equivalentClass`, `iri`. Properties: `domain`, `range`, `subPropertyOf`, `inverseOf`,
+  `equivalentProperty`, `iri`. Entities: `sources`, links to reference notes
+  (`prov:wasDerivedFrom`). Schema keys take a link, a CURIE or a full IRI.
+- **Any other key** is a relation when its value is a link and a typed literal otherwise. It
+  matches the property note whose `id` equals the key; an undeclared key still works.
+- **`id` is the IRI** (`kb:` + `id`). Templates set it to the note name; never change it
+  afterwards, so a rename keeps the IRI. Class and property notes must have one. No
+  whitespace or ``# / ? % < > " { } | \ ^ ` [ ]``; Hangul is fine.
+- **`iri` reuses an outside term** (`iri: "dcterms:title"`). The note then emits nothing about
+  that term — never redefine outside vocabulary.
 - Reuse existing vocabularies (RDFS, OWL, SKOS, DCTERMS, PROV-O, schema.org) before minting
-  new terms. Every new class and property gets `rdfs:label` and `rdfs:comment`.
-- `lint/ontology.py` parses every `.ttl` and, when shapes exist, validates all modules
-  against them with pySHACL.
+  new terms. Every new class and property note gets a `comment` definition.
+- Quote string values YAML would read as numbers or dates (`version: "1.1"`).
+- Hand-written `ontology/**/*.ttl` modules are merged into the graph. Shapes never use
+  `sh:closed` — it would turn undeclared keys into failures.
+
+**Fails the commit:** unparseable YAML; a property link that is dangling, ambiguous, or points
+into `templates/`, `docs/`, `inbox/` or a non-Markdown file; colliding note names; a duplicate
+or invalid `id`, or a schema note without one; a reserved key with a wrong value or on the
+wrong kind; a Turtle parse error; a SHACL violation (declared terms need a label and comment).
+
+**Only reported by `kg report`:** undeclared keys, look-alike keys (`author`/`authors`),
+mixed relation/attribute keys, `type` links to non-class notes, links to notes without
+`type`, entities without `id` or `sources`, `id` differing from the file name, declared
+properties typed `rdf:Property`, percent-encoded keys.
 
 ## Checks
 
@@ -76,12 +116,20 @@ uv tool install pre-commit
 pre-commit install
 ```
 
+Optional: the Extended Graph community plugin labels and colors graph edges by property key
+(the owner installs it). Obsidian's CLI, `/Applications/Obsidian.app/Contents/MacOS/obsidian-cli`,
+lets agents run `base:query`, `unresolved` and `eval` against the open vault.
+
 | Command | What it does |
 | --- | --- |
-| `pre-commit run --all-files` | Everything that runs on commit: markdownlint-cli2, lychee offline over every tracked note, reference properties, Turtle + SHACL, `lint/` tests. gitleaks runs too but only scans staged changes. |
+| `pre-commit run --all-files` | Everything that runs on commit: markdownlint-cli2, lychee offline over every tracked note, reference properties, knowledge graph + SHACL, `lint/` and `kg/` tests. gitleaks runs too but only scans staged changes. |
 | `pre-commit run lychee-external --hook-stage manual --all-files` | External link rot. Manual only — publishers answer bots with 403/429, which are accepted. |
 | `gitleaks dir .` | Whole-tree secret scan; needs `brew install gitleaks` (the commit hook only sees staged changes). |
-| `uv run pytest lint -q` | Tests for the check code. |
+| `uv run python -m kg check` | Errors that would fail a commit; exit 1 if any. |
+| `uv run python -m kg report` | Errors and warnings (undeclared keys, missing sources, …). Always exit 0. |
+| `uv run python -m kg export [FILE]` | The graph as Turtle; refuses while there are errors. |
+| `uv run python -m kg query QUERY_OR_FILE` | SPARQL over the graph; known prefixes need no `PREFIX`. Examples in `ontology/queries/`. |
+| `uv run pytest lint kg -q` | Tests for the check and converter code. |
 
 ## Privacy
 
@@ -102,5 +150,7 @@ only catches key-shaped secrets — names and contacts are the author's responsi
 
 - `docs/superpowers/` and `.superpowers/` are local working files: git-excluded and hidden in
   Obsidian. Never commit them.
-- Shared agent skills, if any are added, go in `.agents/skills/<name>/SKILL.md` with a
-  `.claude/skills -> ../.agents/skills` symlink for Claude Code.
+- Agent skills live in `.agents/skills/<name>/SKILL.md`; `.claude/skills -> ../.agents/skills`
+  is a symlink for Claude Code.
+- To add a source to the knowledge graph, follow
+  [`ingest-source`](.agents/skills/ingest-source/SKILL.md).
