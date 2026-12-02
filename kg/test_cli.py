@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 from rdflib import Graph
@@ -80,6 +81,23 @@ def test_check_runs_shapes(tmp_path, capsys):
     })
     assert main(["check"], root=root) == 1
     assert "SHACL" in capsys.readouterr().err
+
+
+def test_query_json(tmp_path, capsys):
+    assert main(["query", "--json", "ASK { ?s a kb:Standard }"], root=vault(tmp_path)) == 0
+    assert json.loads(capsys.readouterr().out) == {"type": "ASK", "answer": True}
+
+
+def test_query_error_exits_1(tmp_path, capsys):
+    assert main(["query", "INSERT DATA { kb:a kb:b kb:c }"], root=vault(tmp_path)) == 1
+    err = capsys.readouterr().err
+    assert "read-only" in err
+    assert "Traceback" not in err
+
+
+def test_query_missing_rq_file(tmp_path, capsys):
+    assert main(["query", str(tmp_path / "nope.rq")], root=vault(tmp_path)) == 1
+    assert "no such query file" in capsys.readouterr().err
 
 
 def test_long_inline_query(tmp_path, capsys):

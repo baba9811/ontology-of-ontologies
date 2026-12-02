@@ -1,33 +1,21 @@
 """Knowledge graph CLI. Usage: python -m kg {check,report,export [FILE],query QUERY_OR_FILE}"""
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
-from rdflib import Graph, Literal, URIRef
-
 from kg.shapes import validate
+from kg.sparql import ReadError, run_query
 
 
-def _cell(graph: Graph, term) -> str:
-    if term is None:
-        return ""
-    if isinstance(term, URIRef):
-        return graph.namespace_manager.normalizeUri(term)
-    if isinstance(term, Literal):
-        return str(term)
-    return term.n3()
-
-
-def _query(graph: Graph, text: str) -> str:
-    result = graph.query(text)
-    if result.type == "ASK":
-        return "true" if result.askAnswer else "false"
-    if result.type == "SELECT":
-        names = [str(v) for v in result.vars]
-        rows = ["\t".join(_cell(graph, row[name]) for name in names) for row in result]
-        return "\n".join(["\t".join(names), *rows])
-    return result.serialize(format="turtle").decode("utf-8")
+def _query_text(result: dict) -> str:
+    if result["type"] == "ASK":
+        return "true" if result["answer"] else "false"
+    if result["type"] == "SELECT":
+        rows = ["\t".join(row[name] or "" for name in result["vars"]) for row in result["rows"]]
+        return "\n".join(["\t".join(result["vars"]), *rows])
+    return result["turtle"]
 
 
 def main(argv: list[str] | None = None, root: Path = Path(".")) -> int:
@@ -37,8 +25,10 @@ def main(argv: list[str] | None = None, root: Path = Path(".")) -> int:
     commands.add_parser("report", help="print errors and warnings; always exit 0")
     export = commands.add_parser("export", help="write the graph as Turtle")
     export.add_argument("file", nargs="?")
-    query = commands.add_parser("query", help="run SPARQL; known prefixes need no PREFIX line")
+    query = commands.add_parser("query", help="run read-only SPARQL; known prefixes need no PREFIX line")
     query.add_argument("query", help="query text, or a path ending in .rq")
+    query.add_argument("--limit", type=int, default=100, help="maximum rows or triples")
+    query.add_argument("--json", action="store_true", help="print the result as JSON")
     args = parser.parse_args(argv)
 
     result = validate(Path(root))
@@ -66,8 +56,17 @@ def main(argv: list[str] | None = None, root: Path = Path(".")) -> int:
 
     if result.errors:
         print(f"graph has {len(result.errors)} errors — run python -m kg check", file=sys.stderr)
-    text = Path(args.query).read_text(encoding="utf-8") if args.query.endswith(".rq") else args.query
-    print(_query(result.graph, text))
+    text = args.query
+    try:
+        if text.endswith(".rq"):
+            if not Path(text).is_file():
+                raise ReadError(f"no such query file: {text}")
+            text = Path(text).read_text(encoding="utf-8")
+        answer = run_query(result.graph, text, args.limit)
+    except ReadError as exc:
+        print(exc, file=sys.stderr)
+        return 1
+    print(json.dumps(answer, ensure_ascii=False, indent=2) if args.json else _query_text(answer))
     return 0
 
 
