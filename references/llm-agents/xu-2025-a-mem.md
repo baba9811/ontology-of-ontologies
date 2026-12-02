@@ -17,6 +17,10 @@ tags:
   - reference
   - llm-agents
   - agent-memory
+subject:
+  - "[[agent-memory]]"
+uses:
+  - "[[large-language-model]]"
 ---
 
 Zettelkasten 방식의 에이전트 메모리(NeurIPS 2025). 새 메모리 노트마다 링크 생성(§3.2)과 기존 이웃 노트의 맥락·키워드·태그 갱신(§3.3, memory evolution) 수행 — 에이전트가 기존 기록을 직접 갱신.

@@ -16,6 +16,9 @@ tags:
   - reference
   - llm-agents
   - provenance
+subject:
+  - "[[kg-validation]]"
+  - "[[provenance-tracking]]"
 ---
 
 KG 트리플이 기록된 출처 텍스트로 뒷받침되는지 자동 판정하는 파이프라인(텍스트 추출·트리플 문장화·문장 선택·주장 검증). Wikidata 데이터셋에서 텍스트 중심 출처 기준 정확도 87.5%, F1-macro 82.9%(초록).

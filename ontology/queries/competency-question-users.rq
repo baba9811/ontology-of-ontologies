@@ -1,0 +1,8 @@
+# question: 역량 질문(competency question)을 쓰는 방법론과 논문은?
+SELECT ?kind ?node ?name WHERE {
+  ?node kb:uses kb:competency-question .
+  { ?node a kb:Methodology ; rdfs:label ?name . BIND("방법론" AS ?kind) }
+  UNION
+  { ?node a kb:Reference ; dcterms:title ?name . BIND("논문" AS ?kind) }
+}
+ORDER BY ?kind ?name

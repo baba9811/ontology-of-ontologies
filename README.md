@@ -1,9 +1,10 @@
 # ontology-of-ontologies
 
-An Obsidian vault whose knowledge graph describes ontology engineering itself. Its entities are
-the W3C standards the graph is built with (RDF, RDF Schema, OWL 2, SKOS, SHACL, SPARQL, PROV-O,
-JSON-LD), and its reference notes cover ontology methodology, personal knowledge graphs, LLM
-agents and tooling. Notes are written mostly in Korean.
+An Obsidian vault whose knowledge graph describes ontology engineering itself: the standards the
+graph is built with (RDF, OWL 2, SHACL, SPARQL, …), the tools that support them, the
+methodologies that guide the work, and the papers on LLM agents and knowledge graphs — each paper
+linked to its research topics and to the standards and tools it uses. Notes are written mostly in
+Korean.
 
 The vault is operated by coding agents. They add sources, maintain the graph and answer
 questions from it; Obsidian is only an optional viewer. Every rule they follow is in

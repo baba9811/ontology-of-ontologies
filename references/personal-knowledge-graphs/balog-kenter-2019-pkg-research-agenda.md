@@ -14,6 +14,8 @@ doi: 10.1145/3341981.3344241
 tags:
   - reference
   - pkg
+subject:
+  - "[[personal-knowledge-graph]]"
 ---
 
 개인 지식 그래프(PKG) 개념을 정립한 출발점 논문(ICTIR 2019).

@@ -1,0 +1,9 @@
+# question: LLM 으로 온톨로지 생성·평가·매칭을 다룬 논문은?
+SELECT ?topicLabel ?paper ?title WHERE {
+  VALUES ?topic { kb:ontology-generation kb:ontology-evaluation kb:ontology-matching }
+  ?paper dcterms:subject ?topic ;
+         kb:uses kb:large-language-model ;
+         dcterms:title ?title .
+  ?topic rdfs:label ?topicLabel .
+}
+ORDER BY ?topicLabel ?title

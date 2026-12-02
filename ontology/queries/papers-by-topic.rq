@@ -1,0 +1,8 @@
+# question: 연구 주제별 논문은?
+SELECT ?topicLabel ?paper ?title WHERE {
+  ?paper a kb:Reference ;
+         dcterms:subject ?topic ;
+         dcterms:title ?title .
+  ?topic rdfs:label ?topicLabel .
+}
+ORDER BY ?topicLabel ?title

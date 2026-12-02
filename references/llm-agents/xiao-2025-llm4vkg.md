@@ -17,9 +17,17 @@ tags:
   - reference
   - llm-agents
   - obda
+subject:
+  - "[[kg-construction]]"
+uses:
+  - "[[large-language-model]]"
+  - "[[sparql]]"
+  - "[[rdf]]"
 ---
 
 LLM 으로 가상 지식 그래프(OBDA 매핑) 구축을 자동화하는 프레임워크(IJCAI 2025 Main Track).
 RODI 벤치마크에서 평균 F1 +17%, 최대 +39%, 온톨로지 어휘 25% 제거 시 평균 F1 0.46(초록).
 
 [원문](https://www.ijcai.org/proceedings/2025/525) · [DOI](https://doi.org/10.24963/ijcai.2025/525)
+
+사용 근거(원문): "The developed VKG can be queried using the SPARQL language" · "the resulting RDF graph will be as follows"

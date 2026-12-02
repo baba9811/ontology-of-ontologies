@@ -1,0 +1,7 @@
+# question: SHACL 을 쓰는 논문과 SHACL 을 지원하는 도구는?
+SELECT ?kind ?node ?name WHERE {
+  { ?node a kb:Reference ; kb:uses kb:shacl ; dcterms:title ?name . BIND("논문" AS ?kind) }
+  UNION
+  { ?node a kb:Tool ; kb:supports kb:shacl ; rdfs:label ?name . BIND("도구" AS ?kind) }
+}
+ORDER BY ?kind ?name

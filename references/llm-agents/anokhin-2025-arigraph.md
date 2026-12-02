@@ -17,6 +17,11 @@ tags:
   - reference
   - llm-agents
   - agent-memory
+subject:
+  - "[[agent-memory]]"
+  - "[[kg-construction]]"
+uses:
+  - "[[large-language-model]]"
 ---
 
 의미 트리플 그래프에 에피소드 노드·엣지를 결합한 에이전트 월드 모델(IJCAI-25 Main Track). 새 관찰에서 뽑은 트리플과 비교해 낡은 의미 엣지를 탐지·제거하고, 관찰 원문은 에피소드 노드로 보존하며 에피소드 엣지로 해당 트리플과 연결(arXiv 판 §2).

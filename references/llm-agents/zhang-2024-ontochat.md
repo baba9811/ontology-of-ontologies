@@ -16,9 +16,17 @@ tags:
   - reference
   - llm-agents
   - ontology-engineering
+subject:
+  - "[[ontology-engineering]]"
+  - "[[ontology-generation]]"
+uses:
+  - "[[competency-question]]"
+  - "[[large-language-model]]"
 ---
 
 사용자 스토리·CQ 추출과 초기 온톨로지 테스트를 대화형 에이전트로 지원하는 프레임워크(ESWC 2024 LLM for Knowledge Engineering 특별 트랙).
 Music Meta Ontology 재현으로 구성요소별 예비 사용자 지표 수집, 정량 결과는 초록에 없음.
 
 [원문](https://arxiv.org/abs/2403.05921) — arXiv 프리프린트.
+
+사용 근거(원문): "the extraction of competency questions"

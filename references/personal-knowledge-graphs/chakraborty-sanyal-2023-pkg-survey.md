@@ -15,6 +15,9 @@ tags:
   - reference
   - pkg
   - survey
+subject:
+  - "[[personal-knowledge-graph]]"
+  - "[[kg-construction]]"
 ---
 
 다른 연구 그룹의 PKG 서베이(WIREs Data Mining and Knowledge Discovery).

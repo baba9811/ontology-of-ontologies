@@ -1,0 +1,7 @@
+# question: Model Context Protocol(MCP) 을 쓰는 논문은?
+SELECT ?paper ?title WHERE {
+  ?paper a kb:Reference ;
+         kb:uses kb:mcp ;
+         dcterms:title ?title .
+}
+ORDER BY ?title

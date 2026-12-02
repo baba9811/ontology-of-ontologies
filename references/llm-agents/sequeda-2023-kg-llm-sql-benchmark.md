@@ -15,6 +15,10 @@ tags:
   - reference
   - llm-agents
   - obda
+subject:
+  - "[[kg-question-answering]]"
+uses:
+  - "[[large-language-model]]"
 ---
 
 보험 도메인 SQL 스키마·43개 질문·OWL 온톨로지/R2RML 가상화 계층 벤치마크. SPARQL(KG) 54.2% vs SQL 16.7%(§5.1, GPT-4 zero-shot).
