@@ -4,6 +4,7 @@ SELECT ?system ?label ?paper ?title WHERE {
           schema:featureList kb:graph-memory ;
           rdfs:label ?label ;
           prov:wasDerivedFrom ?paper .
-  ?paper dcterms:title ?title .
+  ?paper a kb:Paper ;
+         dcterms:title ?title .
 }
 ORDER BY ?label

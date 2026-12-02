@@ -1,6 +1,8 @@
 # question: 사실의 유효 기간을 관리하는 메모리 시스템·도구는?
 SELECT ?node ?label WHERE {
-  ?node schema:featureList kb:temporal-validity ;
+  VALUES ?type { kb:MemorySystem kb:Tool }
+  ?node a ?type ;
+        schema:featureList kb:temporal-validity ;
         rdfs:label ?label .
 }
 ORDER BY ?label
