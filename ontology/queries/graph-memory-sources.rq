@@ -1,0 +1,9 @@
+# question: 그래프로 기억을 표현하는 메모리 시스템과 그 근거 논문은?
+SELECT ?system ?label ?paper ?title WHERE {
+  ?system a kb:MemorySystem ;
+          schema:featureList kb:graph-memory ;
+          rdfs:label ?label ;
+          prov:wasDerivedFrom ?paper .
+  ?paper dcterms:title ?title .
+}
+ORDER BY ?label

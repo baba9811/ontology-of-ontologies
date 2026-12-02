@@ -1,0 +1,7 @@
+# question: 오래되거나 모순된 기억의 무효화를 다루는 시스템과 논문은?
+SELECT ?kind ?node ?name WHERE {
+  { ?node schema:featureList kb:memory-invalidation ; rdfs:label ?name . BIND("시스템" AS ?kind) }
+  UNION
+  { ?node a kb:Paper ; dcterms:subject kb:memory-invalidation ; dcterms:title ?name . BIND("논문" AS ?kind) }
+}
+ORDER BY ?kind ?name

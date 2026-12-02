@@ -1,0 +1,8 @@
+# question: 에이전트 메모리 시스템별 기능은?
+SELECT ?system ?label ?featureLabel WHERE {
+  ?system a kb:MemorySystem ;
+          rdfs:label ?label ;
+          schema:featureList ?feature .
+  ?feature rdfs:label ?featureLabel .
+}
+ORDER BY ?label ?featureLabel
