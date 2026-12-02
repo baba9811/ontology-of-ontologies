@@ -7,11 +7,20 @@ from kg.__main__ import main
 from kg.rdf import KB
 
 STANDARD = "---\ntype: class\nid: Standard\ncomment: 표준 문서\n---\n"
-CONCEPT = '---\ntype: "[[Standard]]"\nid: 개념\nsources: ["[[개념]]"]\n---\n'
+CONCEPT = '---\ntype: "[[Standard]]"\nid: 개념\nsources: ["[[src]]"]\n---\n'
+REFERENCE = "---\ntype: class\nid: Reference\ncomment: 출처\n---\n"
+SRC = '---\ntype: "[[Reference]]"\nid: src\n---\n'
+REAL_SHAPE = (Path(__file__).resolve().parent.parent / "ontology/shapes/schema.ttl").read_text(encoding="utf-8")
 
 
 def vault(root: Path, **files: str) -> Path:
-    files = {"ontology/classes/Standard.md": STANDARD, "entities/개념.md": CONCEPT, **files}
+    files = {
+        "ontology/classes/Standard.md": STANDARD,
+        "ontology/classes/Reference.md": REFERENCE,
+        "references/src.md": SRC,
+        "entities/개념.md": CONCEPT,
+        **files,
+    }
     for rel, text in files.items():
         path = root / rel
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -62,3 +71,18 @@ def test_query_from_rq_file(tmp_path, capsys):
 def test_query_ask(tmp_path, capsys):
     assert main(["query", "ASK { ?s a kb:Standard }"], root=vault(tmp_path)) == 0
     assert capsys.readouterr().out.strip() == "true"
+
+
+def test_check_runs_shapes(tmp_path, capsys):
+    root = vault(tmp_path, **{
+        "ontology/shapes/schema.ttl": REAL_SHAPE,
+        "ontology/properties/madeBy.md": "---\ntype: property\nid: madeBy\ncomment: \"\"\nrange: \"[[Standard]]\"\n---\n",
+    })
+    assert main(["check"], root=root) == 1
+    assert "SHACL" in capsys.readouterr().err
+
+
+def test_long_inline_query(tmp_path, capsys):
+    query = 'SELECT ?s WHERE { ?s a kb:Standard . FILTER(STR(?s) != "' + "x" * 300 + '") }'
+    assert main(["query", query], root=vault(tmp_path)) == 0
+    assert capsys.readouterr().out.splitlines() == ["s", "kb:개념"]

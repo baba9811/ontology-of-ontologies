@@ -45,6 +45,7 @@ the order of work.
    uv run python -m kg report
    ```
 
-   `check` must exit 0. Then tell the owner, in a short list: what was added, what was merged
+   `check` must exit 0. The commit check reads only tracked files, so stage every new note
+   (`git add`) before the owner commits. Then tell the owner, in a short list: what was added, what was merged
    into existing notes, which properties were newly declared, and which keys were left
    undeclared (the `undeclared key` lines in the report) and why.

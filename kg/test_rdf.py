@@ -10,6 +10,7 @@ SCHEMA = Namespace("https://schema.org/")
 # rdflib 의 XSD DefinedNamespace 는 pytest 수집 시 경고 유발 — 일반 Namespace 로 대체
 XSD = Namespace("http://www.w3.org/2001/XMLSchema#")
 STANDARD = "---\ntype: class\nid: Standard\ncomment: 표준 문서\n---\n"
+REFERENCE = "---\ntype: class\nid: Reference\ncomment: 출처\n---\n"
 
 
 def vault(root: Path, files: dict[str, str]):
@@ -124,7 +125,8 @@ def test_type_link_to_non_class_warns(tmp_path):
 def test_sources_maps_to_was_derived_from(tmp_path):
     result = vault(tmp_path, {
         "ontology/classes/Standard.md": STANDARD,
-        "references/w3c-sparql.md": '---\ntype: "[[Standard]]"\nid: w3c-sparql\n---\n',
+        "ontology/classes/Reference.md": REFERENCE,
+        "references/w3c-sparql.md": '---\ntype: "[[Reference]]"\nid: w3c-sparql\n---\n',
         "entities/sparql.md": '---\ntype: "[[Standard]]"\nid: sparql\nsources: ["[[w3c-sparql]]"]\n---\n',
     })
     assert result.errors == []
@@ -179,7 +181,7 @@ def test_dangling_type_link_is_error(tmp_path):
 
 W3C = '---\ntype: "[[Organization]]"\nid: w3c\nsources: ["[[src]]"]\n---\n'
 ORG = "---\ntype: class\nid: Organization\ncomment: 조직\n---\n"
-SRC = '---\ntype: "[[Standard]]"\nid: src\nsources: ["[[src]]"]\n---\n'
+SRC = '---\ntype: "[[Reference]]"\nid: src\n---\n'
 
 
 def entity(id_: str, extra: str = "") -> str:
@@ -190,6 +192,7 @@ def base_files(**more):
     return {
         "ontology/classes/Standard.md": STANDARD,
         "ontology/classes/Organization.md": ORG,
+        "ontology/classes/Reference.md": REFERENCE,
         "references/src.md": SRC,
         "entities/w3c.md": W3C,
         **more,
@@ -342,3 +345,38 @@ def test_tags_and_cssclasses_ignored(tmp_path):
     g = vault(tmp_path, base_files(**{"entities/a.md": entity("a", "tags: [x]\ncssclasses: [y]\n")})).graph
     assert not list(g.objects(KB.a, KB.tags))
     assert not list(g.objects(KB.a, KB.cssclasses))
+
+
+# ---- fixes: sources target, key case, commit scope for Turtle ----
+
+def test_sources_must_link_to_reference_notes(tmp_path):
+    result = vault(tmp_path, base_files(**{
+        "notes/study.md": "x\n",
+        "entities/a.md": entity("a").replace('["[[src]]"]', '["[[w3c]]", "[[study]]", "[[src]]"]'),
+    }))
+    assert has_error(result, "entities/a.md", "sources", "entities/w3c.md")
+    assert has_error(result, "entities/a.md", "sources", "notes/study.md")
+    assert len(result.errors) == 2
+    assert (KB.a, PROV.wasDerivedFrom, KB.src) in result.graph
+
+
+def test_reserved_keys_case_ignored(tmp_path):
+    result = vault(tmp_path, {
+        "ontology/classes/Standard.md": STANDARD,
+        "ontology/classes/Reference.md": "---\nTYPE: class\nID: Reference\ncomment: 출처\n---\n",
+        "references/r.md": '---\nType: "[[Reference]]"\nId: r\n---\n',
+        "entities/a.md": '---\nType: "[[Standard]]"\nID: a\nSources: ["[[r]]"]\n---\n',
+    })
+    assert result.errors == []
+    assert (KB.a, RDF.type, KB.Standard) in result.graph
+    assert (KB.a, PROV.wasDerivedFrom, KB.r) in result.graph
+    assert not has_warning(result, "no sources")
+
+
+def test_commit_scope_skips_untracked_turtle(tmp_path):
+    import subprocess
+    subprocess.run(["git", "-C", str(tmp_path), "init", "-q"], check=True)
+    (tmp_path / "ontology").mkdir()
+    (tmp_path / "ontology/scratch.ttl").write_text("not turtle\n", encoding="utf-8")
+    assert build(tmp_path, tracked_only=True).errors == []
+    assert has_error(build(tmp_path), "ontology/scratch.ttl")

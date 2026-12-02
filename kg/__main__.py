@@ -6,7 +6,7 @@ from pathlib import Path
 
 from rdflib import Graph, Literal, URIRef
 
-from kg.rdf import build
+from kg.shapes import validate
 
 
 def _cell(graph: Graph, term) -> str:
@@ -33,15 +33,15 @@ def _query(graph: Graph, text: str) -> str:
 def main(argv: list[str] | None = None, root: Path = Path(".")) -> int:
     parser = argparse.ArgumentParser(prog="python -m kg")
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("check", help="print errors; exit 1 if any")
+    commands.add_parser("check", help="print errors, SHACL included; exit 1 if any")
     commands.add_parser("report", help="print errors and warnings; always exit 0")
     export = commands.add_parser("export", help="write the graph as Turtle")
     export.add_argument("file", nargs="?")
     query = commands.add_parser("query", help="run SPARQL; known prefixes need no PREFIX line")
-    query.add_argument("query", help="query text or path to a .rq file")
+    query.add_argument("query", help="query text, or a path ending in .rq")
     args = parser.parse_args(argv)
 
-    result = build(Path(root))
+    result = validate(Path(root))
     if args.command == "check":
         for error in result.errors:
             print(error, file=sys.stderr)
@@ -66,8 +66,7 @@ def main(argv: list[str] | None = None, root: Path = Path(".")) -> int:
 
     if result.errors:
         print(f"graph has {len(result.errors)} errors — run python -m kg check", file=sys.stderr)
-    source = Path(args.query)
-    text = source.read_text(encoding="utf-8") if source.is_file() else args.query
+    text = Path(args.query).read_text(encoding="utf-8") if args.query.endswith(".rq") else args.query
     print(_query(result.graph, text))
     return 0
 

@@ -151,3 +151,19 @@ def test_resolve_errors(tmp_path):
     assert "templates" in vault.resolve(LinkRef("class-note", False), source)
     assert "not a Markdown note" in vault.resolve(LinkRef("x.pdf", True), source)
     assert "ambiguous" in vault.resolve(LinkRef("sub/x", False), source)
+
+
+def test_unreadable_note_is_named_error(tmp_path):
+    write(tmp_path, "notes/bad-date.md", "---\nchecked: 2026-11-31\n---\n")
+    (tmp_path / "notes/cp949.md").write_bytes("---\ntitle: 한글\n---\n".encode("cp949"))
+    errors = load_vault(tmp_path).errors
+    assert len(errors) == 2
+    assert errors[0].startswith("notes/bad-date.md: ")
+    assert errors[1].startswith("notes/cp949.md: ")
+
+
+def test_type_key_case_ignored(tmp_path):
+    write(tmp_path, "entities/a.md", '---\nType: "[[Standard]]"\n---\n')
+    write(tmp_path, "ontology/classes/B.md", "---\nTYPE: class\n---\n")
+    kinds = {n.path: n.kind for n in load_vault(tmp_path).notes}
+    assert kinds == {"entities/a.md": "entity", "ontology/classes/B.md": "class"}

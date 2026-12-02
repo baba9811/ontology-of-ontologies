@@ -50,3 +50,11 @@ def test_main_exit_codes(tmp_path):
     assert main([str(tmp_path)]) == 0
     write(tmp_path, "entities/a.md", '---\ntype: "[[Missing]]"\nid: a\n---\n')
     assert main([str(tmp_path)]) == 1
+
+
+def test_untracked_turtle_ignored_by_commit_check(tmp_path):
+    import subprocess
+    subprocess.run(["git", "-C", str(tmp_path), "init", "-q"], check=True)
+    write(tmp_path, "ontology/scratch.ttl", "not turtle\n")
+    write(tmp_path, "ontology/shapes/draft.ttl", "not turtle\n")
+    assert check_vault(tmp_path) == []

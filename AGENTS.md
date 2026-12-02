@@ -78,7 +78,7 @@ dcterms, prov, schema.
   | Property | `property` | `ontology/properties/` | lowerCamelCase (`publishedBy`) |
   | Entity | `"[[Class]]"` or a list of them | `entities/`, `references/<group>/` | kebab-case or Korean |
 
-- **Reserved keys.** Every kind: `type`, `id`, `label`, `comment`, `aliases`
+- **Reserved keys** (case ignored). Every kind: `type`, `id`, `label`, `comment`, `aliases`
   (`skos:altLabel`); `tags` and `cssclasses` are ignored. Classes: `subClassOf`,
   `equivalentClass`, `iri`. Properties: `domain`, `range`, `subPropertyOf`, `inverseOf`,
   `equivalentProperty`, `iri`. Entities: `sources`, links to reference notes
@@ -99,7 +99,7 @@ dcterms, prov, schema.
 **Fails the commit:** unparseable YAML; a property link that is dangling, ambiguous, or points
 into `templates/`, `docs/`, `inbox/` or a non-Markdown file; colliding note names; a duplicate
 or invalid `id`, or a schema note without one; a reserved key with a wrong value or on the
-wrong kind; a Turtle parse error; a SHACL violation (declared terms need a label and comment).
+wrong kind; `sources` linking to a note that is not a `Reference`; a Turtle parse error; a SHACL violation (declared terms need a label and comment).
 
 **Only reported by `kg report`:** undeclared keys, look-alike keys (`author`/`authors`),
 mixed relation/attribute keys, `type` links to non-class notes, links to notes without
@@ -125,7 +125,7 @@ lets agents run `base:query`, `unresolved` and `eval` against the open vault.
 | `pre-commit run --all-files` | Everything that runs on commit: markdownlint-cli2, lychee offline over every tracked note, reference properties, knowledge graph + SHACL, `lint/` and `kg/` tests. gitleaks runs too but only scans staged changes. |
 | `pre-commit run lychee-external --hook-stage manual --all-files` | External link rot. Manual only — publishers answer bots with 403/429, which are accepted. |
 | `gitleaks dir .` | Whole-tree secret scan; needs `brew install gitleaks` (the commit hook only sees staged changes). |
-| `uv run python -m kg check` | Errors that would fail a commit; exit 1 if any. |
+| `uv run python -m kg check` | Errors that would fail a commit, SHACL included, over tracked and untracked files; exit 1 if any. |
 | `uv run python -m kg report` | Errors and warnings (undeclared keys, missing sources, …). Always exit 0. |
 | `uv run python -m kg export [FILE]` | The graph as Turtle; refuses while there are errors. |
 | `uv run python -m kg query QUERY_OR_FILE` | SPARQL over the graph; known prefixes need no `PREFIX`. Examples in `ontology/queries/`. |

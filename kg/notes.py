@@ -30,11 +30,16 @@ def read_front_matter(text: str) -> dict | str:
         return "front matter is not closed with ---"
     try:
         data = yaml.safe_load(body[: closing.start()])
-    except yaml.YAMLError as exc:
+    except Exception as exc:  # PyYAML 생성자는 YAMLError 외 ValueError 도 던짐 — 2026-11-31 같은 날짜
         return f"invalid YAML front matter: {exc}".replace("\n", " ")
     if data is None:
         return {}
     return data if isinstance(data, dict) else "front matter is not a mapping"
+
+
+def prop(front: dict, name: str):
+    """Value of a reserved key, matched with case ignored."""
+    return next((v for k, v in front.items() if str(k).casefold() == name), None)
 
 
 @dataclass(frozen=True)
@@ -126,8 +131,8 @@ class Vault:
         return target
 
 
-def _git_paths(root: Path, tracked_only: bool) -> list[str] | None:
-    """Markdown paths git knows about, or None when root is not in a work tree."""
+def _git_paths(root: Path, tracked_only: bool, suffix: str) -> list[str] | None:
+    """Paths git knows about, or None when root is not in a work tree."""
     git = ["git", "-C", str(root)]
     try:
         inside = subprocess.run([*git, "rev-parse", "--is-inside-work-tree"], capture_output=True, text=True)
@@ -138,24 +143,34 @@ def _git_paths(root: Path, tracked_only: bool) -> list[str] | None:
     args = [*git, "ls-files", "-z", "--cached"]
     if not tracked_only:
         args += ["--others", "--exclude-standard"]
-    out = subprocess.run([*args, "--", "*.md"], capture_output=True, check=True).stdout
+    out = subprocess.run([*args, "--", "*" + suffix], capture_output=True, check=True).stdout
     return sorted({p for p in out.decode("utf-8").split("\0") if p})
 
 
-def _walk_paths(root: Path) -> list[str]:
+def _walk_paths(root: Path, suffix: str) -> list[str]:
     paths = []
     for dirpath, dirnames, filenames in os.walk(root):
         rel_dir = Path(dirpath).relative_to(root).as_posix()
         rel_dir = "" if rel_dir == "." else rel_dir + "/"
         dirnames[:] = [d for d in dirnames if not d.startswith(".") and not _skipped(rel_dir + d + "/x")]
-        paths += [rel_dir + f for f in filenames if f.endswith(".md")]
+        paths += [rel_dir + f for f in filenames if f.endswith(suffix)]
     return sorted(paths)
+
+
+def vault_files(root: Path, suffix: str, tracked_only: bool = False) -> list[str]:
+    """Vault paths ending in suffix: git's view when root is a work tree, else a walk."""
+    root = Path(root)
+    paths = _git_paths(root, tracked_only, suffix)
+    if paths is None:
+        paths = _walk_paths(root, suffix)
+    # 작업 트리에서 지웠지만 아직 스테이징 안 된 추적 파일은 건너뜀
+    return [p for p in paths if not _skipped(p) and (root / p).is_file()]
 
 
 def _kind(path: str, front: dict) -> str | None:
     if _top_dir(path) in NON_GRAPH:
         return None
-    value = front.get("type")
+    value = prop(front, "type")
     if value is None or value == "" or value == []:
         return None
     if value in ("class", "property"):
@@ -165,16 +180,13 @@ def _kind(path: str, front: dict) -> str | None:
 
 def load_vault(root: Path, tracked_only: bool = False) -> Vault:
     root = Path(root)
-    paths = _git_paths(root, tracked_only)
-    if paths is None:
-        paths = _walk_paths(root)
     notes, errors = [], []
-    for path in paths:
-        file = root / path
-        # 작업 트리에서 지웠지만 아직 스테이징 안 된 추적 파일은 건너뜀
-        if _skipped(path) or not file.is_file():
-            continue
-        front = read_front_matter(file.read_text(encoding="utf-8"))
+    for path in vault_files(root, ".md", tracked_only):
+        try:
+            text = (root / path).read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            text = None
+        front = read_front_matter(text) if text is not None else "not UTF-8 text"
         if front == "no YAML front matter":
             front = {}
         elif isinstance(front, str):

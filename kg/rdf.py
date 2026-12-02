@@ -9,7 +9,7 @@ from pathlib import Path
 from rdflib import Graph, Literal, Namespace, URIRef
 from rdflib.namespace import OWL, PROV, RDF, RDFS, SKOS, XSD
 
-from kg.notes import Note, Vault, load_vault, parse_link
+from kg.notes import Note, Vault, load_vault, parse_link, prop, vault_files
 
 BASE = "https://kyubum-ontology.example/"
 KB = Namespace(BASE)
@@ -122,7 +122,7 @@ class _Converter:
         self.usage: dict[str, dict] = {}  # canonical key -> notes, link/literal flags, declared note
         self.encoded: set[str] = set()
         self.untyped: set[str] = set()
-        self.types: dict[str, list[Note]] = {}
+        self.idents: dict[str, str] = {}
         self.with_sources: set[str] = set()
 
     def iri_of(self, note: Note) -> URIRef:
@@ -158,6 +158,7 @@ class _Converter:
                 elif ident != note.name:
                     self.warnings.append(f"id differs from file name: {note.path}")
             seen.setdefault(ident.casefold(), []).append(note.path)
+            self.idents[note.path] = ident
             self.iris[note.path] = KB[iri_segment(ident)]
             if note.kind == "property":
                 self.declared[ident.casefold()] = (note, ident)
@@ -215,7 +216,6 @@ class _Converter:
                 )
             elif found is not _BROKEN:
                 self.graph.add((s, RDF.type, self.iri_of(found)))
-                self.types.setdefault(note.path, []).append(found)
                 if found.kind != "class":
                     self.warnings.append(f"type links to non-class: {note.path}")
 
@@ -248,6 +248,17 @@ class _Converter:
             else:
                 add((s, predicate, self.iri_of(found)))
 
+    def is_reference(self, note: Note) -> bool:
+        """An entity typed by the class note whose id is Reference."""
+        if note.kind != "entity":
+            return False
+        for item in _items(prop(note.front, "type")):
+            ref = parse_link(item)
+            found = self.vault.resolve(ref, note) if ref else None
+            if isinstance(found, Note) and found.kind == "class" and self.idents.get(found.path, "").casefold() == "reference":
+                return True
+        return False
+
     def convert_sources(self, note: Note, s: URIRef, value) -> None:
         for item in _items(value):
             if item is None or item == "":
@@ -255,6 +266,8 @@ class _Converter:
             found = self.target(note, "sources", item)
             if found is _NOT_LINK:
                 self.errors.append(f"{note.path}: sources: must be links, got {item!r}")
+            elif found is not _BROKEN and not self.is_reference(found):
+                self.errors.append(f"{note.path}: sources: not a reference note: {found.path}")
             elif found is not _BROKEN:
                 self.graph.add((s, PROV.wasDerivedFrom, self.iri_of(found)))
 
@@ -343,21 +356,20 @@ class _Converter:
         for note in self.vault.graph_notes():
             if note.kind != "entity" or note.path in self.with_sources:
                 continue
-            if any(t.kind == "class" and str(t.front.get("id", "")).casefold() == "reference"
-                   for t in self.types.get(note.path, [])):
+            if self.is_reference(note):
                 continue
             self.warnings.append(f"no sources: {note.path}")
 
-    def merge_turtle(self, root: Path) -> None:
-        shapes = root / "ontology" / "shapes"
-        for path in sorted((root / "ontology").glob("**/*.ttl")):
-            if shapes in path.parents:
+    def merge_turtle(self, root: Path, tracked_only: bool) -> None:
+        for rel in vault_files(root, ".ttl", tracked_only):
+            if not rel.startswith("ontology/") or rel.startswith("ontology/shapes/"):
                 continue
+            path = root / rel
             module = Graph()
             try:
                 module.parse(path, format="turtle")
             except Exception as exc:  # rdflib raises several unrelated parser exception types
-                self.errors.append(f"{path.relative_to(root)}: Turtle parse error: {exc}".replace("\n", " "))
+                self.errors.append(f"{rel}: Turtle parse error: {exc}".replace("\n", " "))
                 continue
             self.graph += module
 
@@ -370,5 +382,5 @@ def build(root: Path, tracked_only: bool = False) -> Build:
     for note in vault.graph_notes():
         converter.convert(note)
     converter.finish()
-    converter.merge_turtle(root)
+    converter.merge_turtle(root, tracked_only)
     return Build(converter.graph, vault.errors + converter.errors, converter.warnings)
