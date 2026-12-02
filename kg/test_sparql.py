@@ -84,7 +84,7 @@ def test_parse_error_message(make_vault):
 
 
 def test_own_prefix_declaration_works(make_vault):
-    text = "PREFIX kb: <https://kyubum-ontology.example/>\nSELECT ?s WHERE { ?s a kb:Standard }"
+    text = "PREFIX kb: <https://ontology-of-ontologies.example/>\nSELECT ?s WHERE { ?s a kb:Standard }"
     assert run_query(graph(make_vault()), text)["rows"] == [{"s": "kb:개념"}]
 
 

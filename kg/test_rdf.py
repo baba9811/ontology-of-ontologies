@@ -161,7 +161,7 @@ def test_korean_id_round_trips_through_turtle(tmp_path):
 
 
 def test_turtle_merge(tmp_path):
-    prefix = "@prefix kb: <https://kyubum-ontology.example/> .\n"
+    prefix = "@prefix kb: <https://ontology-of-ontologies.example/> .\n"
     result = vault(tmp_path, {
         "ontology/extra.ttl": prefix + "kb:x kb:y kb:z .\n",
         "ontology/broken.ttl": "kb:x kb:y kb:z .\n",

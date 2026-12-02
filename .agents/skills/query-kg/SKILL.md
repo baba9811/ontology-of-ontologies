@@ -10,7 +10,7 @@ through [`ingest-source`](../ingest-source/SKILL.md).
 
 ## Tools
 
-Use the `kyubum-kg` MCP tools when they are connected. Otherwise run the same reads with
+Use the `ontology-kg` MCP tools when they are connected. Otherwise run the same reads with
 the CLI from the vault root:
 
 | MCP tool | CLI |

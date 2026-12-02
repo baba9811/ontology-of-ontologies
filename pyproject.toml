@@ -1,7 +1,7 @@
 [project]
-name = "kyubum-ontology"
+name = "ontology-of-ontologies"
 version = "0.1.0"
-description = "Commit-time checks for the kyubum-ontology vault"
+description = "Commit-time checks for the ontology-of-ontologies vault"
 requires-python = ">=3.12"
 dependencies = [
     "pyyaml",

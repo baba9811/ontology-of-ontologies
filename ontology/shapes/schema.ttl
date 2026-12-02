@@ -2,7 +2,7 @@
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
-@prefix kb: <https://kyubum-ontology.example/> .
+@prefix kb: <https://ontology-of-ontologies.example/> .
 
 # 선언된 클래스·속성만 대상 — 미등록 키는 rdf:type 이 없어 제외됨 · sh:closed 금지
 kb:DeclaredTermShape a sh:NodeShape ;

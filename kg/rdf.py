@@ -11,7 +11,7 @@ from rdflib.namespace import OWL, PROV, RDF, RDFS, SKOS, XSD
 
 from kg.notes import Note, Vault, load_vault, parse_link, prop, vault_files
 
-BASE = "https://kyubum-ontology.example/"
+BASE = "https://ontology-of-ontologies.example/"
 KB = Namespace(BASE)
 PREFIXES: dict[str, str] = {
     "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",

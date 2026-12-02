@@ -1,4 +1,4 @@
-# kyubum-ontology
+# ontology-of-ontologies
 
 Personal Obsidian vault for ontology work. It holds two kinds of material:
 
@@ -67,7 +67,7 @@ Add a top-level folder only for a new kind of material, never as a bucket (`misc
 ## Ontology
 
 Notes are the source of truth; `kg/` turns them into RDF. Base IRI
-`https://kyubum-ontology.example/` (prefix `kb:`). Known prefixes: rdf, rdfs, owl, xsd, skos,
+`https://ontology-of-ontologies.example/` (prefix `kb:`). Known prefixes: rdf, rdfs, owl, xsd, skos,
 dcterms, prov, schema.
 
 - A note is in the graph if and only if its front matter has `type`. Notes under `templates/`,

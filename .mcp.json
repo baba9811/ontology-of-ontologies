@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "kyubum-kg": {
+    "ontology-kg": {
       "type": "stdio",
       "command": "uv",
       "args": ["run", "--directory", "${CLAUDE_PROJECT_DIR:-.}", "python", "-m", "kg.server"]

@@ -13,7 +13,7 @@ from kg.sparql import QUERY_SECONDS, ReadError, run_query
 from kg.sparql import examples as list_examples
 
 mcp = MCPServer(
-    "kyubum-kg",
+    "ontology-kg",
     instructions=(
         "Answer only from these tools' results and cite the sources describe returns. "
         "Order: schema → find → describe → query; graph draws relations as a Mermaid diagram."

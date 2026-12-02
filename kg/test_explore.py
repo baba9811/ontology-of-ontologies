@@ -73,7 +73,7 @@ def test_describe_incoming(kg):
 
 
 def test_describe_by_name_curie_and_iri(kg):
-    for ref in ("SPARQL", "kb:sparql", "https://kyubum-ontology.example/sparql"):
+    for ref in ("SPARQL", "kb:sparql", "https://ontology-of-ontologies.example/sparql"):
         assert describe(kg, ref)["iri"] == "kb:sparql"
 
 
@@ -153,7 +153,7 @@ def test_overview_reserved_and_examples(kg, rich_vault):
     overview = schema(kg, rich_vault)
     assert overview["reserved"]["sources"] == "prov:wasDerivedFrom"
     assert overview["examples"] == [{"file": "ontology/queries/q.rq", "question": "표준은?"}]
-    assert overview["prefixes"]["kb"] == "https://kyubum-ontology.example/"
+    assert overview["prefixes"]["kb"] == "https://ontology-of-ontologies.example/"
     assert overview["graph_errors"] == 0
 
 
@@ -271,7 +271,7 @@ def test_graph_empty_ref_is_an_error(rich_vault):
 
 
 TTL_PREFIXES = (
-    "@prefix kb: <https://kyubum-ontology.example/> .\n"
+    "@prefix kb: <https://ontology-of-ontologies.example/> .\n"
     "@prefix owl: <http://www.w3.org/2002/07/owl#> .\n"
     "@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n"
 )
@@ -325,7 +325,7 @@ def test_printed_iris_read_back(rich_vault):
     write_files(rich_vault, {
         "ontology/extra.ttl": TTL_PREFIXES + "@prefix foaf: <http://xmlns.com/foaf/0.1/> .\n"
         "kb:sparql foaf:homepage <https://example.org/sparql> ; <urn:example:homepage> kb:w3c ;\n"
-        "    <https://kyubum-ontology.example/topic.> kb:w3c .\n",
+        "    <https://ontology-of-ontologies.example/topic.> kb:w3c .\n",
         "entities/spaced.md": '---\ntype: "[[Standard]]"\nid: spaced\n"has space": "[[w3c]]"\n---\n',
     })
     kg = validate(rich_vault)
@@ -335,8 +335,8 @@ def test_printed_iris_read_back(rich_vault):
             printed |= {node: term(kg.graph, node) for node in (s, p, o) if isinstance(node, URIRef)}
     assert printed[KB["개념"]] == "kb:개념"
     assert printed[URIRef("urn:example:homepage")] == "<urn:example:homepage>"
-    assert printed[KB["topic."]] == "<https://kyubum-ontology.example/topic.>"
-    assert printed[KB["has%20space"]] == "<https://kyubum-ontology.example/has%20space>"
+    assert printed[KB["topic."]] == "<https://ontology-of-ontologies.example/topic.>"
+    assert printed[KB["has%20space"]] == "<https://ontology-of-ontologies.example/has%20space>"
     for node, token in printed.items():
         assert resolve(kg, token) == node
         rows = run_query(kg.graph, f"SELECT ?x WHERE {{ VALUES ?x {{ {token} }} }}")["rows"]
