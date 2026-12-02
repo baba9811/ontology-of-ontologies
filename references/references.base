@@ -4,8 +4,8 @@ views:
     name: References
     order:
       - file.name
-      - note.title
-      - note.tier
-      - note.year
-      - note.verified
-      - note.checked
+      - title
+      - tier
+      - year
+      - verified
+      - checked
