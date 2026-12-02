@@ -35,15 +35,16 @@ repos:
         entry: uv run python -m lint.references
         language: system
         files: ^references/.*\.md$
+      # always — a deleted or renamed note can break links in notes this commit does not touch
       - id: ontology
-        name: Turtle parse + SHACL
+        name: knowledge graph + SHACL
         entry: uv run python -m lint.ontology
         language: system
-        files: ^ontology/.*\.ttl$
         pass_filenames: false
+        always_run: true
       - id: lint-tests
-        name: lint/ tests
-        entry: uv run pytest lint -q
+        name: lint/ and kg/ tests
+        entry: uv run pytest lint kg -q
         language: system
-        files: ^(lint/|pyproject\.toml$|uv\.lock$)
+        files: ^(lint/|kg/|pyproject\.toml$|uv\.lock$)
         pass_filenames: false

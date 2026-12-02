@@ -1,0 +1,64 @@
+from pathlib import Path
+
+from rdflib import Graph
+from rdflib.namespace import RDF
+
+from kg.__main__ import main
+from kg.rdf import KB
+
+STANDARD = "---\ntype: class\nid: Standard\ncomment: 표준 문서\n---\n"
+CONCEPT = '---\ntype: "[[Standard]]"\nid: 개념\nsources: ["[[개념]]"]\n---\n'
+
+
+def vault(root: Path, **files: str) -> Path:
+    files = {"ontology/classes/Standard.md": STANDARD, "entities/개념.md": CONCEPT, **files}
+    for rel, text in files.items():
+        path = root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    return root
+
+
+DANGLING = {"entities/broken.md": '---\ntype: "[[Missing]]"\nid: broken\n---\n'}
+
+
+def test_check_exit_codes(tmp_path):
+    assert main(["check"], root=vault(tmp_path)) == 0
+    assert main(["check"], root=vault(tmp_path, **DANGLING)) == 1
+
+
+def test_report_returns_zero_with_warnings(tmp_path, capsys):
+    root = vault(tmp_path, **{"entities/a.md": '---\ntype: "[[Standard]]"\nid: a\nbuildsOn: "[[개념]]"\n---\n'})
+    assert main(["report"], root=root) == 0
+    assert "undeclared key 'buildsOn'" in capsys.readouterr().out
+
+
+def test_export_reparses_with_korean_id(tmp_path):
+    out = tmp_path / "out.ttl"
+    assert main(["export", str(out)], root=vault(tmp_path)) == 0
+    assert (KB["개념"], RDF.type, KB.Standard) in Graph().parse(out, format="turtle")
+
+
+def test_export_refuses_on_errors(tmp_path, capsys):
+    out = tmp_path / "out.ttl"
+    assert main(["export", str(out)], root=vault(tmp_path, **DANGLING)) == 1
+    assert not out.exists()
+    assert "dangling" in capsys.readouterr().err
+
+
+def test_query_select_prints_header_and_rows(tmp_path, capsys):
+    assert main(["query", "SELECT ?s WHERE { ?s a kb:Standard }"], root=vault(tmp_path)) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert lines == ["s", "kb:개념"]
+
+
+def test_query_from_rq_file(tmp_path, capsys):
+    query = tmp_path / "q.rq"
+    query.write_text("SELECT ?label WHERE { kb:개념 rdfs:label ?label }\n", encoding="utf-8")
+    assert main(["query", str(query)], root=vault(tmp_path)) == 0
+    assert capsys.readouterr().out.splitlines() == ["label", "개념"]
+
+
+def test_query_ask(tmp_path, capsys):
+    assert main(["query", "ASK { ?s a kb:Standard }"], root=vault(tmp_path)) == 0
+    assert capsys.readouterr().out.strip() == "true"

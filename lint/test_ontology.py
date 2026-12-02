@@ -1,18 +1,9 @@
 from pathlib import Path
 
-from lint.ontology import check_dir, main
+from lint.ontology import check_vault, main
 
-PREFIXES = """@prefix ex: <https://example.org/> .
-@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
-@prefix sh: <http://www.w3.org/ns/shacl#> .
-"""
-
-DATA_LABELED = PREFIXES + 'ex:a a ex:Thing ; rdfs:label "A" .\n'
-DATA_UNLABELED = PREFIXES + "ex:a a ex:Thing .\n"
-SHAPE = PREFIXES + """ex:ThingShape a sh:NodeShape ;
-    sh:targetClass ex:Thing ;
-    sh:property [ sh:path rdfs:label ; sh:minCount 1 ] .
-"""
+REAL_SHAPE = (Path(__file__).resolve().parent.parent / "ontology/shapes/schema.ttl").read_text(encoding="utf-8")
+STANDARD = "---\ntype: class\nid: Standard\ncomment: 표준 문서\n---\n"
 
 
 def write(root: Path, rel: str, text: str) -> Path:
@@ -22,38 +13,40 @@ def write(root: Path, rel: str, text: str) -> Path:
     return path
 
 
-def test_missing_dir_passes(tmp_path):
-    assert check_dir(tmp_path / "ontology") == []
+def test_empty_vault_passes(tmp_path):
+    assert check_vault(tmp_path) == []
 
 
-def test_valid_turtle_passes(tmp_path):
-    write(tmp_path, "core.ttl", DATA_UNLABELED)
-    assert check_dir(tmp_path) == []
+def test_kg_error_fails(tmp_path):
+    write(tmp_path, "entities/a.md", '---\ntype: "[[Missing]]"\nid: a\n---\n')
+    errors = check_vault(tmp_path)
+    assert errors and "dangling" in errors[0]
 
 
-def test_syntax_error_names_file(tmp_path):
-    write(tmp_path, "broken.ttl", "ex:a ex:b ex:c .\n")
-    errors = check_dir(tmp_path)
-    assert len(errors) == 1
-    assert "broken.ttl" in errors[0]
-
-
-def test_shacl_violation_reported(tmp_path):
-    write(tmp_path, "core.ttl", DATA_UNLABELED)
-    write(tmp_path, "shapes/thing.ttl", SHAPE)
-    errors = check_dir(tmp_path)
+def test_shape_violation_fails(tmp_path):
+    write(tmp_path, "ontology/shapes/schema.ttl", REAL_SHAPE)
+    write(tmp_path, "ontology/classes/Standard.md", "---\ntype: class\nid: Standard\n---\n")
+    errors = check_vault(tmp_path)
     assert len(errors) == 1
     assert "SHACL" in errors[0]
 
 
-def test_shacl_conforming_passes(tmp_path):
-    write(tmp_path, "core.ttl", DATA_LABELED)
-    write(tmp_path, "shapes/thing.ttl", SHAPE)
-    assert check_dir(tmp_path) == []
+def test_undeclared_keys_pass_real_shape(tmp_path):
+    write(tmp_path, "ontology/shapes/schema.ttl", REAL_SHAPE)
+    write(tmp_path, "ontology/classes/Standard.md", STANDARD)
+    write(tmp_path, "entities/a.md", '---\ntype: "[[Standard]]"\nid: a\nbuildsOn: "[[a]]"\nnote: x\n---\n')
+    assert check_vault(tmp_path) == []
+
+
+def test_shape_parse_error_names_file(tmp_path):
+    write(tmp_path, "ontology/shapes/bad.ttl", "kb:x kb:y kb:z .\n")
+    errors = check_vault(tmp_path)
+    assert len(errors) == 1
+    assert "bad.ttl" in errors[0]
 
 
 def test_main_exit_codes(tmp_path):
-    write(tmp_path, "core.ttl", DATA_LABELED)
+    write(tmp_path, "ontology/classes/Standard.md", STANDARD)
     assert main([str(tmp_path)]) == 0
-    write(tmp_path, "broken.ttl", "ex:a ex:b ex:c .\n")
+    write(tmp_path, "entities/a.md", '---\ntype: "[[Missing]]"\nid: a\n---\n')
     assert main([str(tmp_path)]) == 1
