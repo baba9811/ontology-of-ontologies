@@ -1,0 +1,8 @@
+# 표준별 발행 조직
+SELECT ?standard ?publisher WHERE {
+  ?s a kb:Standard ;
+     rdfs:label ?standard ;
+     kb:publishedBy ?p .
+  ?p rdfs:label ?publisher .
+}
+ORDER BY ?standard

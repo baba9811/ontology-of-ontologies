@@ -1,0 +1,7 @@
+# 등급별 출처 수
+SELECT ?tier (COUNT(?r) AS ?references) WHERE {
+  ?r a kb:Reference ;
+     kb:tier ?tier .
+}
+GROUP BY ?tier
+ORDER BY DESC(?references)

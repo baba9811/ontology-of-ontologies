@@ -1,0 +1,13 @@
+filters: file.inFolder("entities")
+views:
+  - type: table
+    name: Entities
+    groupBy:
+      property: type
+      direction: ASC
+    order:
+      - file.name
+      - type
+      - publishedBy
+      - version
+      - sources

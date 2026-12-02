@@ -1,0 +1,13 @@
+filters:
+  or:
+    - file.inFolder("ontology/classes")
+    - file.inFolder("ontology/properties")
+views:
+  - type: table
+    name: Schema
+    order:
+      - file.name
+      - type
+      - comment
+      - iri
+      - range
