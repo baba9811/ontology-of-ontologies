@@ -1,11 +1,13 @@
 """Build an RDF graph from vault notes plus hand-written Turtle modules."""
 
+import datetime
 import re
 from dataclasses import dataclass
+from decimal import Decimal
 from pathlib import Path
 
 from rdflib import Graph, Literal, Namespace, URIRef
-from rdflib.namespace import OWL, PROV, RDF, RDFS, SKOS
+from rdflib.namespace import OWL, PROV, RDF, RDFS, SKOS, XSD
 
 from kg.notes import Note, Vault, load_vault, parse_link
 
@@ -25,6 +27,7 @@ PREFIXES: dict[str, str] = {
 ID_PATTERN = re.compile(r'[^\s#/?%<>"{}|\\^`\[\]]+')
 _FORBIDDEN = re.compile(r'[\s#/?%<>"{}|\\^`\[\]]')
 _HTTP_IRI = re.compile(r"https?://\S+")
+_ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 IGNORED_KEYS = {"tags", "cssclasses"}
 SCHEMA_KEYS = {
@@ -75,6 +78,29 @@ def _items(value) -> list:
     return value if isinstance(value, list) else [value]
 
 
+def _literal(value) -> Literal:
+    if isinstance(value, (bool, int, datetime.date)):
+        return Literal(value)
+    if isinstance(value, float):
+        return Literal(format(Decimal(str(value)), "f"), datatype=XSD.decimal)
+    text = str(value)
+    if _ISO_DATE.fullmatch(text):
+        try:
+            datetime.date.fromisoformat(text)
+            return Literal(text, datatype=XSD.date)
+        except ValueError:
+            pass
+    if text.startswith(("http://", "https://")):
+        return Literal(text, datatype=XSD.anyURI)
+    return Literal(text)
+
+
+def _normalized(key: str) -> str:
+    """Spelling used to spot near-duplicate keys: case, -/_ and one plural s ignored."""
+    flat = key.casefold().replace("-", "").replace("_", "")
+    return flat[:-1] if flat.endswith("s") else flat
+
+
 @dataclass
 class Build:
     graph: Graph
@@ -92,6 +118,12 @@ class _Converter:
         self.warnings: list[str] = []
         self.iris: dict[str, URIRef] = {}
         self.external: set[str] = set()
+        self.declared: dict[str, tuple[Note, str]] = {}  # casefold id -> (property note, id)
+        self.usage: dict[str, dict] = {}  # canonical key -> notes, link/literal flags, declared note
+        self.encoded: set[str] = set()
+        self.untyped: set[str] = set()
+        self.types: dict[str, list[Note]] = {}
+        self.with_sources: set[str] = set()
 
     def iri_of(self, note: Note) -> URIRef:
         return self.iris.get(note.path) or KB[iri_segment(note.name)]
@@ -127,6 +159,8 @@ class _Converter:
                     self.warnings.append(f"id differs from file name: {note.path}")
             seen.setdefault(ident.casefold(), []).append(note.path)
             self.iris[note.path] = KB[iri_segment(ident)]
+            if note.kind == "property":
+                self.declared[ident.casefold()] = (note, ident)
 
             if note.kind in ("class", "property") and front.get("iri") not in (None, ""):
                 external = expand(front["iri"])
@@ -162,11 +196,13 @@ class _Converter:
             elif k in SCHEMA_KEYS[note.kind]:
                 self.convert_schema(note, s, key, SCHEMA_KEYS[note.kind][k], value, add)
             elif k == "sources" and note.kind == "entity":
+                if value not in (None, "", []):
+                    self.with_sources.add(note.path)
                 self.convert_sources(note, s, value)
             elif k in KIND_ONLY_KEYS:
                 self.errors.append(f"{note.path}: {key}: not allowed on {note.kind} notes")
             else:
-                self.convert_other(note, s, key, value)
+                self.convert_other(note, s, key, value, add)
 
     def convert_type(self, note: Note, s: URIRef, value) -> None:
         for item in _items(value):
@@ -179,6 +215,7 @@ class _Converter:
                 )
             elif found is not _BROKEN:
                 self.graph.add((s, RDF.type, self.iri_of(found)))
+                self.types.setdefault(note.path, []).append(found)
                 if found.kind != "class":
                     self.warnings.append(f"type links to non-class: {note.path}")
 
@@ -221,8 +258,95 @@ class _Converter:
             elif found is not _BROKEN:
                 self.graph.add((s, PROV.wasDerivedFrom, self.iri_of(found)))
 
-    def convert_other(self, note: Note, s: URIRef, key: str, value) -> None:
-        """Relations and attributes."""
+    def convert_other(self, note: Note, s: URIRef, key: str, value, add) -> None:
+        """A link value becomes a relation, any other value an attribute."""
+        declared = self.declared.get(key.casefold())
+        if declared is not None:
+            canonical, predicate = declared[1], self.iri_of(declared[0])
+        else:
+            segment = iri_segment(key)
+            canonical, predicate = key, KB[segment]
+            if segment != key:
+                self.encoded.add(key)
+        use = self.usage.setdefault(canonical, {"notes": [], "link": False, "literal": False, "declared": declared})
+        if note.path not in use["notes"]:
+            use["notes"].append(note.path)
+
+        for item in _items(value):
+            if item is None or item == "":
+                continue
+            if isinstance(item, (dict, list)):
+                self.warnings.append(f"unsupported value for '{key}' in {note.path}, skipped")
+                continue
+            found = self.target(note, key, item)
+            if found is _BROKEN:
+                continue
+            if found is _NOT_LINK:
+                add((s, predicate, _literal(item)))
+                use["literal"] = True
+            else:
+                add((s, predicate, self.iri_of(found)))
+                use["link"] = True
+                if found.kind is None:
+                    self.untyped.add(found.path)
+
+    def range_type(self, note: Note) -> URIRef | None:
+        """Property type implied by the first range value, if any."""
+        front = {str(k).casefold(): v for k, v in note.front.items()}
+        for item in _items(front.get("range")):
+            if item is None or item == "":
+                continue
+            ref = parse_link(item)
+            if ref is not None:
+                found = self.vault.resolve(ref, note)
+                return OWL.ObjectProperty if not isinstance(found, str) else None
+            iri = expand(item)
+            if iri is None:
+                return None
+            datatype = str(iri).startswith(str(XSD)) or iri == RDFS.Literal
+            return OWL.DatatypeProperty if datatype else OWL.ObjectProperty
+        return None
+
+    def finish(self) -> None:
+        for note, ident in self.declared.values():
+            if note.path in self.external:
+                continue
+            kind = self.range_type(note)
+            if kind is None:
+                use = self.usage.get(ident, {})
+                if use.get("link") and not use.get("literal"):
+                    kind = OWL.ObjectProperty
+                elif use.get("literal") and not use.get("link"):
+                    kind = OWL.DatatypeProperty
+                else:
+                    kind = RDF.Property
+                    self.warnings.append(f"rdf:Property: {ident} (unused, or used both as relation and attribute)")
+            self.graph.add((self.iri_of(note), RDF.type, kind))
+
+        for canonical, use in sorted(self.usage.items()):
+            if use["declared"] is None:
+                self.warnings.append(
+                    f"undeclared key '{canonical}' ({len(use['notes'])} uses, e.g. {use['notes'][0]})"
+                )
+            if use["link"] and use["literal"]:
+                self.warnings.append(f"mixed key '{canonical}' used as relation and attribute")
+
+        groups: dict[str, set[str]] = {}
+        for spelling in {*self.usage, *(ident for _, ident in self.declared.values())}:
+            groups.setdefault(_normalized(spelling), set()).add(spelling)
+        for group in sorted(groups.values(), key=sorted):
+            if len(group) > 1:
+                self.warnings.append(f"possible duplicate keys: {', '.join(sorted(group))}")
+
+        self.warnings += [f"percent-encoded key '{key}'" for key in sorted(self.encoded)]
+        self.warnings += [f"untyped link target: {path}" for path in sorted(self.untyped)]
+        for note in self.vault.graph_notes():
+            if note.kind != "entity" or note.path in self.with_sources:
+                continue
+            if any(t.kind == "class" and str(t.front.get("id", "")).casefold() == "reference"
+                   for t in self.types.get(note.path, [])):
+                continue
+            self.warnings.append(f"no sources: {note.path}")
 
     def merge_turtle(self, root: Path) -> None:
         shapes = root / "ontology" / "shapes"
@@ -245,5 +369,6 @@ def build(root: Path, tracked_only: bool = False) -> Build:
     converter.assign_iris()
     for note in vault.graph_notes():
         converter.convert(note)
+    converter.finish()
     converter.merge_turtle(root)
     return Build(converter.graph, vault.errors + converter.errors, converter.warnings)

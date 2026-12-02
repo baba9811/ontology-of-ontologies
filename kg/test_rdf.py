@@ -1,12 +1,14 @@
 from pathlib import Path
 
-from rdflib import Graph, Literal, Namespace
+from rdflib import Graph, Literal, Namespace, URIRef
 from rdflib.compare import isomorphic
-from rdflib.namespace import OWL, PROV, RDF, RDFS, SKOS
+from rdflib.namespace import DCTERMS, OWL, PROV, RDF, RDFS, SKOS
 
-from kg.rdf import KB, build
+from kg.rdf import BASE, KB, build
 
 SCHEMA = Namespace("https://schema.org/")
+# rdflib 의 XSD DefinedNamespace 는 pytest 수집 시 경고 유발 — 일반 Namespace 로 대체
+XSD = Namespace("http://www.w3.org/2001/XMLSchema#")
 STANDARD = "---\ntype: class\nid: Standard\ncomment: 표준 문서\n---\n"
 
 
@@ -171,3 +173,172 @@ def test_turtle_merge(tmp_path):
 def test_dangling_type_link_is_error(tmp_path):
     result = vault(tmp_path, {"entities/a.md": '---\ntype: "[[Missing]]"\nid: a\n---\n'})
     assert has_error(result, "entities/a.md", "type", "dangling")
+
+
+# ---- relations, attributes, property typing, report ----
+
+W3C = '---\ntype: "[[Organization]]"\nid: w3c\nsources: ["[[src]]"]\n---\n'
+ORG = "---\ntype: class\nid: Organization\ncomment: 조직\n---\n"
+SRC = '---\ntype: "[[Standard]]"\nid: src\nsources: ["[[src]]"]\n---\n'
+
+
+def entity(id_: str, extra: str = "") -> str:
+    return f'---\ntype: "[[Standard]]"\nid: {id_}\nsources: ["[[src]]"]\n{extra}---\n'
+
+
+def base_files(**more):
+    return {
+        "ontology/classes/Standard.md": STANDARD,
+        "ontology/classes/Organization.md": ORG,
+        "references/src.md": SRC,
+        "entities/w3c.md": W3C,
+        **more,
+    }
+
+
+def test_link_value_becomes_relation(tmp_path):
+    result = vault(tmp_path, base_files(**{"entities/sparql.md": entity("sparql", 'publishedBy: "[[w3c]]"\n')}))
+    assert result.errors == []
+    assert (KB.sparql, KB.publishedBy, KB.w3c) in result.graph
+
+
+def test_list_of_links(tmp_path):
+    g = vault(tmp_path, base_files(**{
+        "entities/a.md": entity("a"),
+        "entities/b.md": entity("b", 'relatedTo: ["[[a]]", "[[w3c]]"]\n'),
+    })).graph
+    assert (KB.b, KB.relatedTo, KB.a) in g
+    assert (KB.b, KB.relatedTo, KB.w3c) in g
+
+
+def test_attribute_literal_types(tmp_path):
+    extra = (
+        'version: "1.1"\nyear: 2013\nratio: 1.5\nverified: true\nchecked: 2026-12-02\n'
+        'quoted: "2026-12-02"\nurl: "https://x.org"\nempty: ""\nmixedNulls: [null, "a"]\n'
+    )
+    result = vault(tmp_path, base_files(**{"entities/a.md": entity("a", extra)}))
+    g = result.graph
+    assert result.errors == []
+
+    def value(key):
+        values = list(g.objects(KB.a, KB[key]))
+        assert len(values) == 1, (key, values)
+        return values[0]
+
+    assert value("version") == Literal("1.1")
+    assert value("year").datatype == XSD.integer
+    assert value("ratio").datatype == XSD.decimal
+    assert value("verified").datatype == XSD.boolean
+    assert value("checked").datatype == XSD.date
+    assert value("quoted").datatype == XSD.date
+    assert value("url").datatype == XSD.anyURI
+    assert not list(g.objects(KB.a, KB.empty))
+    assert value("mixedNulls") == Literal("a")
+
+
+def test_declared_property_matches_by_id_ignoring_case(tmp_path):
+    result = vault(tmp_path, base_files(**{
+        "ontology/properties/published-by-old.md": "---\ntype: property\nid: publishedBy\ncomment: 발행 주체\n---\n",
+        "entities/sparql.md": entity("sparql", 'publishedby: "[[w3c]]"\n'),
+    }))
+    assert (KB.sparql, KB.publishedBy, KB.w3c) in result.graph
+    assert not has_warning(result, "undeclared key")
+    assert not has_warning(result, "possible duplicate keys")
+
+
+def test_declared_property_iri_override(tmp_path):
+    result = vault(tmp_path, base_files(**{
+        "ontology/properties/title.md": '---\ntype: property\nid: title\niri: "dcterms:title"\n---\n',
+        "entities/a.md": entity("a", "title: X\n"),
+    }))
+    assert (KB.a, DCTERMS.title, Literal("X")) in result.graph
+    assert not list(result.graph.triples((DCTERMS.title, None, None)))
+
+
+def test_property_typing(tmp_path):
+    def prop(id_, extra=""):
+        return f"---\ntype: property\nid: {id_}\ncomment: x\n{extra}---\n"
+
+    result = vault(tmp_path, base_files(**{
+        "ontology/properties/born.md": prop("born", 'range: "xsd:date"\n'),
+        "ontology/properties/publishedBy.md": prop("publishedBy", 'range: "[[Organization]]"\n'),
+        "ontology/properties/linksTo.md": prop("linksTo"),
+        "ontology/properties/note.md": prop("note"),
+        "ontology/properties/unused.md": prop("unused"),
+        "entities/a.md": entity("a", 'linksTo: "[[w3c]]"\nnote: hello\n'),
+    }))
+    g = result.graph
+    assert (KB.born, RDF.type, OWL.DatatypeProperty) in g
+    assert (KB.publishedBy, RDF.type, OWL.ObjectProperty) in g
+    assert (KB.linksTo, RDF.type, OWL.ObjectProperty) in g
+    assert (KB.note, RDF.type, OWL.DatatypeProperty) in g
+    assert (KB.unused, RDF.type, RDF.Property) in g
+    assert has_warning(result, "rdf:Property: unused")
+
+
+def test_undeclared_key_reported_not_error(tmp_path):
+    result = vault(tmp_path, base_files(**{
+        "entities/a.md": entity("a", 'buildsOn: "[[w3c]]"\n'),
+        "entities/b.md": entity("b", 'buildsOn: "[[w3c]]"\n'),
+    }))
+    assert result.errors == []
+    assert has_warning(result, "undeclared key 'buildsOn' (2 uses")
+    assert not list(result.graph.triples((KB.buildsOn, RDF.type, None)))
+
+
+def test_key_with_space_percent_encoded(tmp_path):
+    result = vault(tmp_path, base_files(**{"entities/a.md": entity("a", "made by: someone\n")}))
+    assert result.errors == []
+    assert (KB.a, URIRef(BASE + "made%20by"), Literal("someone")) in result.graph
+    assert has_warning(result, "percent-encoded key 'made by'")
+
+
+def test_duplicate_key_candidates(tmp_path):
+    result = vault(tmp_path, base_files(**{
+        "entities/a.md": entity("a", 'relatedTo: "[[w3c]]"\nauthor: X\n'),
+        "entities/b.md": entity("b", 'relatedto: "[[w3c]]"\nauthors: Y\n'),
+    }))
+    assert has_warning(result, "possible duplicate keys", "relatedTo", "relatedto")
+    assert has_warning(result, "possible duplicate keys", "author", "authors")
+
+
+def test_mixed_key_reported(tmp_path):
+    result = vault(tmp_path, base_files(**{
+        "entities/a.md": entity("a", 'about: "[[w3c]]"\n'),
+        "entities/b.md": entity("b", "about: plain text\n"),
+    }))
+    assert has_warning(result, "mixed key 'about'")
+
+
+def test_untyped_link_target_kept_and_reported(tmp_path):
+    result = vault(tmp_path, base_files(**{
+        "notes/study.md": "공부 노트\n",
+        "entities/a.md": entity("a", 'explainedIn: "[[study]]"\n'),
+    }))
+    assert result.errors == []
+    assert (KB.a, KB.explainedIn, KB.study) in result.graph
+    assert has_warning(result, "untyped link target: notes/study.md")
+
+
+def test_sources_warning_skips_reference_entities(tmp_path):
+    result = vault(tmp_path, {
+        "ontology/classes/Reference.md": "---\ntype: class\nid: Reference\ncomment: 출처\n---\n",
+        "ontology/classes/Standard.md": STANDARD,
+        "references/r.md": '---\ntype: "[[Reference]]"\nid: r\n---\n',
+        "entities/a.md": '---\ntype: "[[Standard]]"\nid: a\n---\n',
+    })
+    assert has_warning(result, "no sources: entities/a.md")
+    assert not has_warning(result, "no sources: references/r.md")
+
+
+def test_nested_mapping_value_skipped_with_warning(tmp_path):
+    result = vault(tmp_path, base_files(**{"entities/a.md": entity("a", "nested:\n  k: 1\n")}))
+    assert result.errors == []
+    assert has_warning(result, "unsupported value for 'nested' in entities/a.md")
+    assert not list(result.graph.objects(KB.a, KB.nested))
+
+
+def test_tags_and_cssclasses_ignored(tmp_path):
+    g = vault(tmp_path, base_files(**{"entities/a.md": entity("a", "tags: [x]\ncssclasses: [y]\n")})).graph
+    assert not list(g.objects(KB.a, KB.tags))
+    assert not list(g.objects(KB.a, KB.cssclasses))
