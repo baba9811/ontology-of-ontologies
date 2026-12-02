@@ -1,0 +1,16 @@
+[project]
+name = "kyubum-ontology"
+version = "0.1.0"
+description = "Commit-time checks for the kyubum-ontology vault"
+requires-python = ">=3.12"
+dependencies = [
+    "pyyaml",
+    "rdflib",
+    "pyshacl",
+]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.uv]
+package = false
