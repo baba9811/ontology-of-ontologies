@@ -1,0 +1,9 @@
+# question: 각 표준의 근거 출처 제목과 URL 은?
+SELECT ?standard ?label ?title ?url WHERE {
+  ?standard a kb:Standard ;
+            rdfs:label ?label ;
+            prov:wasDerivedFrom ?ref .
+  ?ref dcterms:title ?title ;
+       schema:url ?url .
+}
+ORDER BY ?label

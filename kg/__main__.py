@@ -1,12 +1,34 @@
-"""Knowledge graph CLI. Usage: python -m kg {check,report,export [FILE],query QUERY_OR_FILE}"""
+"""Knowledge graph CLI. Usage: python -m kg {check,report,export [FILE],query QUERY_OR_FILE,examples}"""
 
 import argparse
 import json
 import sys
 from pathlib import Path
 
+import yaml
+
 from kg.shapes import validate
-from kg.sparql import ReadError, run_query
+from kg.sparql import ReadError, check_examples, examples, run_query
+
+
+class _Dumper(yaml.SafeDumper):
+    pass
+
+
+# 여러 줄 문자열(SPARQL)은 이스케이프 대신 | 블록으로 — 그대로 읽고 복사 가능
+_Dumper.add_representer(
+    str,
+    lambda dumper, text: dumper.represent_scalar(
+        "tag:yaml.org,2002:str", text, style="|" if "\n" in text else None
+    ),
+)
+
+
+def _emit(result, as_json: bool) -> None:
+    if as_json:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+    else:
+        sys.stdout.write(yaml.dump(result, Dumper=_Dumper, allow_unicode=True, sort_keys=False))
 
 
 def _query_text(result: dict) -> str:
@@ -29,10 +51,14 @@ def main(argv: list[str] | None = None, root: Path = Path(".")) -> int:
     query.add_argument("query", help="query text, or a path ending in .rq")
     query.add_argument("--limit", type=int, default=100, help="maximum rows or triples")
     query.add_argument("--json", action="store_true", help="print the result as JSON")
+    listing = commands.add_parser("examples", help="validated example questions and their SPARQL")
+    listing.add_argument("--json", action="store_true", help="print JSON instead of YAML")
     args = parser.parse_args(argv)
 
     result = validate(Path(root))
     if args.command == "check":
+        if not result.errors:
+            result.errors += check_examples(result.graph, Path(root))
         for error in result.errors:
             print(error, file=sys.stderr)
         return 1 if result.errors else 0
@@ -52,6 +78,9 @@ def main(argv: list[str] | None = None, root: Path = Path(".")) -> int:
             Path(args.file).write_text(turtle, encoding="utf-8")
         else:
             sys.stdout.write(turtle)
+        return 0
+    if args.command == "examples":
+        _emit(examples(Path(root)), args.json)
         return 0
 
     if result.errors:

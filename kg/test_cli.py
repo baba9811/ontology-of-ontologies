@@ -104,3 +104,15 @@ def test_long_inline_query(tmp_path, capsys):
     query = 'SELECT ?s WHERE { ?s a kb:Standard . FILTER(STR(?s) != "' + "x" * 300 + '") }'
     assert main(["query", query], root=vault(tmp_path)) == 0
     assert capsys.readouterr().out.splitlines() == ["s", "kb:개념"]
+
+
+def test_check_fails_on_broken_example(tmp_path, capsys):
+    root = vault(tmp_path, **{"ontology/queries/bad.rq": "# question: x\nSELECT ?s WHERE { ?s a kb:Nothing }\n"})
+    assert main(["check"], root=root) == 1
+    assert "bad.rq: returns no rows" in capsys.readouterr().err
+
+
+def test_examples_command_json(tmp_path, capsys):
+    root = vault(tmp_path, **{"ontology/queries/q.rq": "# question: 표준은?\nASK { ?s a kb:Standard }\n"})
+    assert main(["examples", "--json"], root=root) == 0
+    assert json.loads(capsys.readouterr().out)[0]["question"] == "표준은?"

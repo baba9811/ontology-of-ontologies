@@ -4,7 +4,7 @@ import pytest
 from rdflib import Graph
 
 from kg.shapes import validate
-from kg.sparql import ReadError, run_query
+from kg.sparql import ReadError, check_examples, examples, run_query
 
 MORE_STANDARDS = {
     f"entities/s{i}.md": f'---\ntype: "[[Standard]]"\nid: s{i}\nsources: ["[[src]]"]\n---\n' for i in (1, 2)
@@ -89,3 +89,33 @@ def test_own_prefix_declaration_works(make_vault):
 def test_limit_below_one_rejected(make_vault):
     with pytest.raises(ReadError, match="^limit must be at least 1$"):
         run_query(graph(make_vault()), "ASK { ?s ?p ?o }", limit=0)
+
+
+GOOD_EXAMPLE = "# question: 표준은?\nSELECT ?s WHERE { ?s a kb:Standard }\n"
+
+
+def test_examples_lists_question_and_text(make_vault):
+    root = make_vault(**{"ontology/queries/q.rq": GOOD_EXAMPLE, "ontology/queries/note.md": "# not a query\n"})
+    assert examples(root) == [{"file": "ontology/queries/q.rq", "question": "표준은?", "query": GOOD_EXAMPLE}]
+
+
+def test_check_examples_flags_each_failure(make_vault):
+    root = make_vault(**{
+        "ontology/queries/a-no-header.rq": "SELECT ?s WHERE { ?s a kb:Standard }\n",
+        "ontology/queries/b-parse.rq": "# question: x\nSELECT ?s WHERE { ?s\n",
+        "ontology/queries/c-empty.rq": "# question: x\nSELECT ?s WHERE { ?s a kb:Nothing }\n",
+        "ontology/queries/d-ask.rq": "# question: x\nASK { ?s a kb:Nothing }\n",
+        "ontology/queries/e-service.rq": "# question: x\nSELECT * WHERE { SERVICE <http://127.0.0.1:9/> { ?s ?p ?o } }\n",
+    })
+    errors = check_examples(graph(root), root)
+    assert errors[0] == "ontology/queries/a-no-header.rq: missing '# question:' first line"
+    assert errors[1].startswith("ontology/queries/b-parse.rq: SPARQL parse error:")
+    assert errors[2] == "ontology/queries/c-empty.rq: returns no rows"
+    assert errors[3] == "ontology/queries/d-ask.rq: ASK answer is false"
+    assert errors[4] == "ontology/queries/e-service.rq: local-only: SERVICE is not allowed"
+    assert len(errors) == 5
+
+
+def test_check_examples_passes_good_one(make_vault):
+    root = make_vault(**{"ontology/queries/q.rq": GOOD_EXAMPLE})
+    assert check_examples(graph(root), root) == []

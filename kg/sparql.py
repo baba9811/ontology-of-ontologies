@@ -1,12 +1,17 @@
 """Read-only, local-only SPARQL over the vault graph."""
 
+from pathlib import Path
+
 from rdflib import Graph, Literal, URIRef
 from rdflib.plugins.sparql import prepareQuery
 from rdflib.plugins.sparql.parser import parseUpdate
 from rdflib.plugins.sparql.sparql import Query
 
+from kg.notes import vault_files
 from kg.rdf import PREFIXES
 
+QUERY_DIR = "ontology/queries/"
+QUESTION = "# question:"
 EMPTY_HINT = "no rows — check predicates and IRIs with schema/find before retrying"
 
 
@@ -88,3 +93,36 @@ def run_query(graph: Graph, text: str, limit: int = 100) -> dict:
     for triple in triples[:limit]:
         capped.add(triple)
     return {"type": result.type, "turtle": capped.serialize(format="turtle"), "truncated": len(triples) > limit}
+
+
+def examples(root: Path, tracked_only: bool = False) -> list[dict]:
+    """The example queries in ontology/queries/, with the question each one answers."""
+    found = []
+    for rel in sorted(vault_files(Path(root), ".rq", tracked_only)):
+        if not rel.startswith(QUERY_DIR):
+            continue
+        text = (Path(root) / rel).read_text(encoding="utf-8")
+        first = text.splitlines()[0] if text else ""
+        question = first[len(QUESTION):].strip() if first.startswith(QUESTION) else None
+        found.append({"file": rel, "question": question, "query": text})
+    return found
+
+
+def check_examples(graph: Graph, root: Path, tracked_only: bool = False) -> list[str]:
+    """Errors for examples that lack a question, break the read rules, or return nothing."""
+    errors = []
+    for example in examples(root, tracked_only):
+        rel = example["file"]
+        if example["question"] is None:
+            errors.append(f"{rel}: missing '{QUESTION}' first line")
+            continue
+        try:
+            result = run_query(graph, example["query"], limit=1)
+        except Exception as exc:  # ReadError or an evaluation error inside rdflib
+            errors.append(f"{rel}: {str(exc).splitlines()[0]}")
+            continue
+        if result["type"] == "SELECT" and not result["rows"]:
+            errors.append(f"{rel}: returns no rows")
+        elif result["type"] == "ASK" and not result["answer"]:
+            errors.append(f"{rel}: ASK answer is false")
+    return errors

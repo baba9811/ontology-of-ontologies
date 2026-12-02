@@ -58,3 +58,9 @@ def test_untracked_turtle_ignored_by_commit_check(tmp_path):
     write(tmp_path, "ontology/scratch.ttl", "not turtle\n")
     write(tmp_path, "ontology/shapes/draft.ttl", "not turtle\n")
     assert check_vault(tmp_path) == []
+
+
+def test_broken_example_fails_check_vault(tmp_path):
+    write(tmp_path, "ontology/classes/Standard.md", STANDARD)
+    write(tmp_path, "ontology/queries/bad.rq", "# question: x\nSELECT ?s WHERE { ?s a kb:Nothing }\n")
+    assert check_vault(tmp_path) == ["ontology/queries/bad.rq: returns no rows"]

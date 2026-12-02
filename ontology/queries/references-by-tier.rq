@@ -1,4 +1,4 @@
-# 등급별 출처 수
+# question: 출처 등급별로 출처가 몇 건인가?
 SELECT ?tier (COUNT(?r) AS ?references) WHERE {
   ?r a kb:Reference ;
      kb:tier ?tier .

@@ -1,4 +1,4 @@
-# 표준별 발행 조직
+# question: 각 표준을 발행한 조직은 어디인가?
 SELECT ?standard ?publisher WHERE {
   ?s a kb:Standard ;
      rdfs:label ?standard ;
