@@ -1,4 +1,4 @@
-"""Knowledge graph CLI. Usage: python -m kg {check,report,export [FILE],query QUERY_OR_FILE,examples}"""
+"""Knowledge graph CLI. Usage: python -m kg {check,report,export,query,examples,find,describe} --help"""
 
 import argparse
 import json
@@ -7,6 +7,7 @@ from pathlib import Path
 
 import yaml
 
+from kg.explore import describe, find
 from kg.shapes import validate
 from kg.sparql import ReadError, check_examples, examples, run_query
 
@@ -51,8 +52,16 @@ def main(argv: list[str] | None = None, root: Path = Path(".")) -> int:
     query.add_argument("query", help="query text, or a path ending in .rq")
     query.add_argument("--limit", type=int, default=100, help="maximum rows or triples")
     query.add_argument("--json", action="store_true", help="print the result as JSON")
-    listing = commands.add_parser("examples", help="validated example questions and their SPARQL")
-    listing.add_argument("--json", action="store_true", help="print JSON instead of YAML")
+    as_json = argparse.ArgumentParser(add_help=False)
+    as_json.add_argument("--json", action="store_true", help="print JSON instead of YAML")
+    commands.add_parser("examples", parents=[as_json], help="validated example questions and their SPARQL")
+    lookup = commands.add_parser("find", parents=[as_json], help="find nodes by label, alias, id or file name")
+    lookup.add_argument("text")
+    lookup.add_argument("--type", help="only instances of this class or its subclasses")
+    lookup.add_argument("--limit", type=int, default=10)
+    detail = commands.add_parser("describe", parents=[as_json], help="facts, labels and sources of one node")
+    detail.add_argument("ref", help="CURIE, full IRI or exact name")
+    detail.add_argument("--limit", type=int, default=50, help="maximum facts per direction")
     args = parser.parse_args(argv)
 
     result = validate(Path(root))
@@ -79,8 +88,17 @@ def main(argv: list[str] | None = None, root: Path = Path(".")) -> int:
         else:
             sys.stdout.write(turtle)
         return 0
-    if args.command == "examples":
-        _emit(examples(Path(root)), args.json)
+    reads = {
+        "examples": lambda: examples(Path(root)),
+        "find": lambda: find(result, args.text, args.type, args.limit),
+        "describe": lambda: describe(result, args.ref, args.limit),
+    }
+    if args.command in reads:
+        try:
+            _emit(reads[args.command](), args.json)
+        except ReadError as exc:
+            print(exc, file=sys.stderr)
+            return 1
         return 0
 
     if result.errors:

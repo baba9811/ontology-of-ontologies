@@ -2,7 +2,7 @@
 
 import datetime
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import Decimal
 from pathlib import Path
 
@@ -106,6 +106,7 @@ class Build:
     graph: Graph
     errors: list[str]
     warnings: list[str]
+    notes: dict[URIRef, Note] = field(default_factory=dict)  # IRI -> its note; outside IRIs too
 
 
 class _Converter:
@@ -383,4 +384,5 @@ def build(root: Path, tracked_only: bool = False) -> Build:
         converter.convert(note)
     converter.finish()
     converter.merge_turtle(root, tracked_only)
-    return Build(converter.graph, vault.errors + converter.errors, converter.warnings)
+    notes = {converter.iri_of(note): note for note in vault.graph_notes()}
+    return Build(converter.graph, vault.errors + converter.errors, converter.warnings, notes)

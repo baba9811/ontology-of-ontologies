@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 
+import yaml
 from rdflib import Graph
 from rdflib.namespace import RDF
 
@@ -116,3 +117,13 @@ def test_examples_command_json(tmp_path, capsys):
     root = vault(tmp_path, **{"ontology/queries/q.rq": "# question: 표준은?\nASK { ?s a kb:Standard }\n"})
     assert main(["examples", "--json"], root=root) == 0
     assert json.loads(capsys.readouterr().out)[0]["question"] == "표준은?"
+
+
+def test_find_and_describe_cli(tmp_path, capsys):
+    root = vault(tmp_path)
+    assert main(["find", "개념"], root=root) == 0
+    assert yaml.safe_load(capsys.readouterr().out)["matches"][0]["iri"] == "kb:개념"
+    assert main(["describe", "--json", "kb:개념"], root=root) == 0
+    assert json.loads(capsys.readouterr().out)["iri"] == "kb:개념"
+    assert main(["describe", "nope"], root=root) == 1
+    assert "no match" in capsys.readouterr().err
