@@ -96,7 +96,7 @@ def main(argv: list[str] | None = None, root: Path = Path(".")) -> int:
         return 0
     reads = {
         "schema": lambda: schema(result, Path(root), args.class_ref),
-        "examples": lambda: examples(Path(root)),
+        "examples": lambda: {"examples": examples(Path(root)), "graph_errors": len(result.errors)},
         "find": lambda: find(result, args.text, args.type, args.limit),
         "describe": lambda: describe(result, args.ref, args.limit),
         "graph": lambda: graph(result, args.ref, args.depth, args.limit),
@@ -125,6 +125,7 @@ def main(argv: list[str] | None = None, root: Path = Path(".")) -> int:
     except ReadError as exc:
         print(exc, file=sys.stderr)
         return 1
+    answer["graph_errors"] = len(result.errors)
     print(json.dumps(answer, ensure_ascii=False, indent=2) if args.json else _query_text(answer))
     return 0
 

@@ -54,7 +54,7 @@ def describe(ref: str, limit: int = 50) -> dict[str, Any]:
 
 @mcp.tool()
 def query(sparql: str, limit: int = 100) -> dict[str, Any]:
-    """Read-only, local-only SPARQL SELECT/ASK/CONSTRUCT. Prefixes kb rdf rdfs owl xsd skos dcterms prov schema need no PREFIX. Project ?x and its rdfs:label. On no rows, recheck schema/find instead of retrying."""
+    """Read-only, local-only SPARQL SELECT/ASK/CONSTRUCT. Prefixes kb rdf rdfs owl xsd skos dcterms prov schema need no PREFIX. Project ?x and its rdfs:label. On no rows, recheck schema/find instead of retrying. Stops after 10 s."""
     kg = validate(_root())
     return _read(lambda: {**run_query(kg.graph, sparql, limit), "graph_errors": len(kg.errors)})
 

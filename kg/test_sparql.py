@@ -124,3 +124,16 @@ def test_check_examples_passes_good_one(make_vault):
 def test_evaluation_error_is_read_error(make_vault):
     with pytest.raises(ReadError, match="^SPARQL evaluation error:"):
         run_query(graph(make_vault()), "SELECT (EXISTS { ?s ?p ?o } AS ?e) WHERE { }")
+
+
+@pytest.mark.parametrize("text", ["", "# only a comment\n", "PREFIX x: <https://example.org/>"])
+def test_empty_query_is_not_called_an_update(make_vault, text):
+    with pytest.raises(ReadError, match="empty query"):
+        run_query(graph(make_vault()), text)
+
+
+def test_query_times_out(make_vault, monkeypatch):
+    monkeypatch.setattr("kg.sparql.QUERY_SECONDS", 0.5)
+    cross = "SELECT (COUNT(*) AS ?n) WHERE { ?a ?b ?c . ?d ?e ?f . ?g ?h ?i . ?j ?k ?l . ?m ?n2 ?o }"
+    with pytest.raises(ReadError, match="timed out after 0.5 s"):
+        run_query(graph(make_vault()), cross)

@@ -86,7 +86,7 @@ def test_check_runs_shapes(tmp_path, capsys):
 
 def test_query_json(tmp_path, capsys):
     assert main(["query", "--json", "ASK { ?s a kb:Standard }"], root=vault(tmp_path)) == 0
-    assert json.loads(capsys.readouterr().out) == {"type": "ASK", "answer": True}
+    assert json.loads(capsys.readouterr().out) == {"type": "ASK", "answer": True, "graph_errors": 0}
 
 
 def test_query_error_exits_1(tmp_path, capsys):
@@ -116,7 +116,15 @@ def test_check_fails_on_broken_example(tmp_path, capsys):
 def test_examples_command_json(tmp_path, capsys):
     root = vault(tmp_path, **{"ontology/queries/q.rq": "# question: 표준은?\nASK { ?s a kb:Standard }\n"})
     assert main(["examples", "--json"], root=root) == 0
-    assert json.loads(capsys.readouterr().out)[0]["question"] == "표준은?"
+    listing = json.loads(capsys.readouterr().out)
+    assert listing["examples"][0]["question"] == "표준은?"
+    assert listing["graph_errors"] == 0
+
+
+def test_query_json_reports_graph_errors(tmp_path, capsys):
+    root = vault(tmp_path, **{"entities/bad.md": '---\ntype: "[[Nope]]"\nid: bad\n---\n'})
+    assert main(["query", "--json", "ASK { ?s ?p ?o }"], root=root) == 0
+    assert json.loads(capsys.readouterr().out)["graph_errors"] == 1
 
 
 def test_find_and_describe_cli(tmp_path, capsys):

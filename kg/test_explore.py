@@ -5,7 +5,7 @@ import pytest
 from kg.conftest import write_files
 from kg.explore import describe, find, graph, schema
 from kg.shapes import validate
-from kg.sparql import ReadError
+from kg.sparql import ReadError, run_query
 
 
 @pytest.fixture
@@ -313,3 +313,20 @@ def test_graph_limit_is_capped_at_mermaid_max_edges(rich_vault):
     assert big["edges"] == 500
     assert big["truncated"] is True
     assert "%% truncated: shown 500 of 501 arcs" in big["mermaid"]
+
+
+def test_describe_comment_of_outside_iri_property(rich_vault):
+    assert describe(validate(rich_vault), "title")["comment"] == "제목"
+
+
+def test_printed_iris_are_accepted_back(rich_vault):
+    write_files(rich_vault, {
+        "ontology/extra.ttl": "@prefix foaf: <http://xmlns.com/foaf/0.1/> .\n"
+        "<https://kyubum-ontology.example/sparql> foaf:homepage <https://example.org/sparql> .\n",
+    })
+    kg = validate(rich_vault)
+    printed = [f["predicate"] for f in describe(kg, "sparql")["outgoing"]]
+    homepage = next(p for p in printed if "homepage" in p)
+    assert describe(kg, homepage)["iri"] == homepage
+    rows = run_query(kg.graph, f"SELECT ?o WHERE {{ kb:sparql {homepage} ?o }}")["rows"]
+    assert rows == [{"o": "<https://example.org/sparql>"}]

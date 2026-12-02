@@ -1,5 +1,6 @@
 """Read-only, local-only SPARQL over the vault graph."""
 
+import time
 from pathlib import Path
 
 from rdflib import Graph, Literal, URIRef
@@ -13,6 +14,7 @@ from kg.rdf import PREFIXES
 QUERY_DIR = "ontology/queries/"
 QUESTION = "# question:"
 EMPTY_HINT = "no rows — check predicates and IRIs with schema/find before retrying"
+QUERY_SECONDS = 10
 
 
 class ReadError(ValueError):
@@ -56,9 +58,12 @@ def prepare(text: str) -> Query:
         query = prepareQuery(text, initNs=PREFIXES)
     except Exception as exc:  # pyparsing and rdflib raise several unrelated exception types
         try:
-            parseUpdate(text)
+            update = parseUpdate(text)
         except Exception:
             raise ReadError(f"SPARQL parse error: {str(exc).splitlines()[0]}") from None
+        # 빈 문자열·주석·PREFIX 만 있는 텍스트도 문법상 빈 Update — 쓰기 거부로 오인 방지
+        if not dict.get(update, "request"):
+            raise ReadError("empty query: write a SELECT, ASK or CONSTRUCT") from None
         raise ReadError("read-only: SPARQL Update is not allowed") from None
     # ⚠ rdflib 은 SERVICE 를 실제 HTTP 로 실행 — 실행 전에 막아야 외부 요청 없음
     found = _forbidden(query.algebra)
@@ -67,19 +72,38 @@ def prepare(text: str) -> Query:
     return query
 
 
+class _Timeout(Exception):
+    pass
+
+
+class _Timed(Graph):
+    """The same store, but every triple lookup past the deadline aborts evaluation — rdflib has no query timeout."""
+
+    def __init__(self, graph: Graph, seconds: float):
+        super().__init__(store=graph.store, identifier=graph.identifier, namespace_manager=graph.namespace_manager)
+        self.deadline = time.monotonic() + seconds
+
+    def triples(self, pattern):
+        if time.monotonic() > self.deadline:
+            raise _Timeout
+        return super().triples(pattern)
+
+
 def run_query(graph: Graph, text: str, limit: int = 100) -> dict:
     if limit < 1:
         raise ReadError("limit must be at least 1")
     prepared = prepare(text)
     try:
-        return _evaluate(graph, prepared, limit)
+        return _evaluate(graph, _Timed(graph, QUERY_SECONDS), prepared, limit)
+    except _Timeout:
+        raise ReadError(f"query timed out after {QUERY_SECONDS} s — use more specific patterns") from None
     except Exception as exc:  # 문법은 맞아도 rdflib 이 실행 못 하는 질의 — 결과 순회 중에 터짐
         message = str(exc).splitlines()[0] if str(exc) else type(exc).__name__
         raise ReadError(f"SPARQL evaluation error: {message}") from None
 
 
-def _evaluate(graph: Graph, prepared: Query, limit: int) -> dict:
-    result = graph.query(prepared)
+def _evaluate(graph: Graph, timed: Graph, prepared: Query, limit: int) -> dict:
+    result = timed.query(prepared)
     if result.type == "ASK":
         return {"type": "ASK", "answer": bool(result.askAnswer)}
     if result.type == "SELECT":

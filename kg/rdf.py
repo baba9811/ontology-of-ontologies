@@ -112,7 +112,8 @@ class Build:
 class _Converter:
     def __init__(self, vault: Vault):
         self.vault = vault
-        self.graph = Graph()
+        # 알려진 prefix 만 — rdflib 기본 바인딩(foaf 등)은 출력 CURIE 를 질의·resolve 가 못 읽게 함
+        self.graph = Graph(bind_namespaces="none")
         for prefix, namespace in PREFIXES.items():
             self.graph.namespace_manager.bind(prefix, namespace, override=True)
         self.errors: list[str] = []
