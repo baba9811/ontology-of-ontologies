@@ -46,3 +46,11 @@ async def test_errors_are_tool_errors():
         unknown = await client.call_tool("describe", {"ref": "zzz"})
         assert unknown.is_error
         assert "no match" in unknown.content[0].text
+
+
+async def test_query_timeout_argument():
+    cross = "SELECT (COUNT(*) AS ?n) WHERE { ?a ?b ?c . ?d ?e ?f . ?g ?h ?i . ?j ?k ?l . ?m ?n2 ?o }"
+    async with Client(mcp) as client:
+        slow = await client.call_tool("query", {"sparql": cross, "timeout": 0.5})
+    assert slow.is_error
+    assert "timed out after 0.5 s" in slow.content[0].text

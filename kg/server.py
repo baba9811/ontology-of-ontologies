@@ -9,7 +9,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 from kg import explore
 from kg.shapes import validate
-from kg.sparql import ReadError, run_query
+from kg.sparql import QUERY_SECONDS, ReadError, run_query
 from kg.sparql import examples as list_examples
 
 mcp = MCPServer(
@@ -53,10 +53,10 @@ def describe(ref: str, limit: int = 50) -> dict[str, Any]:
 
 
 @mcp.tool()
-def query(sparql: str, limit: int = 100) -> dict[str, Any]:
-    """Read-only, local-only SPARQL SELECT/ASK/CONSTRUCT. Prefixes kb rdf rdfs owl xsd skos dcterms prov schema need no PREFIX. Project ?x and its rdfs:label. On no rows, recheck schema/find instead of retrying. Graph lookups stop after 10 s."""
+def query(sparql: str, limit: int = 100, timeout: float = QUERY_SECONDS) -> dict[str, Any]:
+    """Read-only, local-only SPARQL SELECT/ASK/CONSTRUCT. Prefixes kb rdf rdfs owl xsd skos dcterms prov schema need no PREFIX. Project ?x and its rdfs:label. On no rows, recheck schema/find instead of retrying. Graph lookups stop after timeout seconds (default 10); raise it only for a query that must scan a lot."""
     kg = validate(_root())
-    return _read(lambda: {**run_query(kg.graph, sparql, limit), "graph_errors": len(kg.errors)})
+    return _read(lambda: {**run_query(kg.graph, sparql, limit, timeout), "graph_errors": len(kg.errors)})
 
 
 @mcp.tool()

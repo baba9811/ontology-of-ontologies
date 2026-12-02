@@ -93,14 +93,18 @@ class _Timed(Graph):
         return super().triples(pattern)
 
 
-def run_query(graph: Graph, text: str, limit: int = 100) -> dict:
+def run_query(graph: Graph, text: str, limit: int = 100, timeout: float = QUERY_SECONDS) -> dict:
     if limit < 1:
         raise ReadError("limit must be at least 1")
+    if not timeout > 0:
+        raise ReadError("timeout must be positive")
     prepared = prepare(text)
     try:
-        return _evaluate(graph, _Timed(graph, QUERY_SECONDS), prepared, limit)
+        return _evaluate(graph, _Timed(graph, timeout), prepared, limit)
     except _Timeout:
-        raise ReadError(f"query timed out after {QUERY_SECONDS} s of graph lookups — use more specific patterns") from None
+        raise ReadError(
+            f"query timed out after {timeout:g} s of graph lookups — use more specific patterns, or raise timeout"
+        ) from None
     except Exception as exc:  # 문법은 맞아도 rdflib 이 실행 못 하는 질의 — 결과 순회 중에 터짐
         message = str(exc).splitlines()[0] if str(exc) else type(exc).__name__
         raise ReadError(f"SPARQL evaluation error: {message}") from None

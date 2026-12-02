@@ -18,7 +18,7 @@ the CLI from the vault root:
 | `schema` / `schema(class_name)` | `uv run python -m kg schema [CLASS]` |
 | `find(text, type)` | `uv run python -m kg find TEXT [--type CLASS]` |
 | `describe(ref)` | `uv run python -m kg describe REF` |
-| `query(sparql)` | `uv run python -m kg query 'SPARQL'` |
+| `query(sparql, timeout)` | `uv run python -m kg query 'SPARQL' [--timeout S]` |
 | `examples` | `uv run python -m kg examples` |
 | `graph(ref, depth)` | `uv run python -m kg graph [REF] [--depth N]` |
 
@@ -43,6 +43,8 @@ Add `--json` to any CLI read for machine-readable output.
 - On an empty result, go back to `schema`/`find` and fix the query. Never resend the same
   query.
 - Stop after three failed queries and report what the graph is missing.
+- On a timeout, narrow the query first. Raise `timeout` (default 10 s) only when the
+  question really needs a long scan.
 - Answer only from tool results, never from model memory. Cite the reference notes that
   `describe` lists under `sources` (their title and url).
 - If the graph has no answer, say so plainly.

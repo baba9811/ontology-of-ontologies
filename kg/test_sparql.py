@@ -132,8 +132,15 @@ def test_empty_query_is_not_called_an_update(make_vault, text):
         run_query(graph(make_vault()), text)
 
 
-def test_query_times_out(make_vault, monkeypatch):
-    monkeypatch.setattr("kg.sparql.QUERY_SECONDS", 0.5)
-    cross = "SELECT (COUNT(*) AS ?n) WHERE { ?a ?b ?c . ?d ?e ?f . ?g ?h ?i . ?j ?k ?l . ?m ?n2 ?o }"
+CROSS = "SELECT (COUNT(*) AS ?n) WHERE { ?a ?b ?c . ?d ?e ?f . ?g ?h ?i . ?j ?k ?l . ?m ?n2 ?o }"
+
+
+def test_query_times_out(make_vault):
     with pytest.raises(ReadError, match="timed out after 0.5 s"):
-        run_query(graph(make_vault()), cross)
+        run_query(graph(make_vault()), CROSS, timeout=0.5)
+
+
+@pytest.mark.parametrize("timeout", [0, -1])
+def test_timeout_must_be_positive(make_vault, timeout):
+    with pytest.raises(ReadError, match="timeout must be positive"):
+        run_query(graph(make_vault()), "ASK { ?s ?p ?o }", timeout=timeout)

@@ -161,3 +161,9 @@ def test_graph_cli(tmp_path, capsys):
     assert capsys.readouterr().out.startswith("flowchart LR")
     assert main(["graph", "--json"], root=root) == 0
     assert "mermaid" in json.loads(capsys.readouterr().out)
+
+
+def test_query_timeout_option(tmp_path, capsys):
+    cross = "SELECT (COUNT(*) AS ?n) WHERE { ?a ?b ?c . ?d ?e ?f . ?g ?h ?i . ?j ?k ?l . ?m ?n2 ?o }"
+    assert main(["query", "--timeout", "0.5", cross], root=vault(tmp_path)) == 1
+    assert "timed out after 0.5 s" in capsys.readouterr().err

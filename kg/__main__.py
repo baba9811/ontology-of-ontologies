@@ -9,7 +9,7 @@ import yaml
 
 from kg.explore import describe, find, graph, schema
 from kg.shapes import validate
-from kg.sparql import ReadError, check_examples, examples, run_query
+from kg.sparql import QUERY_SECONDS, ReadError, check_examples, examples, run_query
 
 
 class _Dumper(yaml.SafeDumper):
@@ -51,6 +51,7 @@ def main(argv: list[str] | None = None, root: Path = Path(".")) -> int:
     query = commands.add_parser("query", help="run read-only SPARQL; known prefixes need no PREFIX line")
     query.add_argument("query", help="query text, or a path ending in .rq")
     query.add_argument("--limit", type=int, default=100, help="maximum rows or triples")
+    query.add_argument("--timeout", type=float, default=QUERY_SECONDS, help="seconds of graph lookups before giving up")
     query.add_argument("--json", action="store_true", help="print the result as JSON")
     as_json = argparse.ArgumentParser(add_help=False)
     as_json.add_argument("--json", action="store_true", help="print JSON instead of YAML")
@@ -121,7 +122,7 @@ def main(argv: list[str] | None = None, root: Path = Path(".")) -> int:
             if not Path(text).is_file():
                 raise ReadError(f"no such query file: {text}")
             text = Path(text).read_text(encoding="utf-8")
-        answer = run_query(result.graph, text, args.limit)
+        answer = run_query(result.graph, text, args.limit, args.timeout)
     except ReadError as exc:
         print(exc, file=sys.stderr)
         return 1
