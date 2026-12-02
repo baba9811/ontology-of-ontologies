@@ -1,3 +1,5 @@
+import time
+
 import pytest
 import rdflib.plugins.sparql.evaluate
 from rdflib import Graph
@@ -136,11 +138,13 @@ CROSS = "SELECT (COUNT(*) AS ?n) WHERE { ?a ?b ?c . ?d ?e ?f . ?g ?h ?i . ?j ?k 
 
 
 def test_query_times_out(make_vault):
+    started = time.monotonic()
     with pytest.raises(ReadError, match="timed out after 0.5 s"):
         run_query(graph(make_vault()), CROSS, timeout=0.5)
+    assert time.monotonic() - started < 5
 
 
-@pytest.mark.parametrize("timeout", [0, -1])
-def test_timeout_must_be_positive(make_vault, timeout):
-    with pytest.raises(ReadError, match="timeout must be positive"):
+@pytest.mark.parametrize("timeout", [0, -1, float("nan"), float("inf"), 10**309])
+def test_timeout_must_be_positive_and_finite(make_vault, timeout):
+    with pytest.raises(ReadError, match="timeout must be a positive, finite number of seconds"):
         run_query(graph(make_vault()), "ASK { ?s ?p ?o }", timeout=timeout)

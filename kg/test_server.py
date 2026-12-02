@@ -1,3 +1,5 @@
+import time
+
 import pytest
 from mcp import Client
 
@@ -50,7 +52,9 @@ async def test_errors_are_tool_errors():
 
 async def test_query_timeout_argument():
     cross = "SELECT (COUNT(*) AS ?n) WHERE { ?a ?b ?c . ?d ?e ?f . ?g ?h ?i . ?j ?k ?l . ?m ?n2 ?o }"
+    started = time.monotonic()
     async with Client(mcp) as client:
         slow = await client.call_tool("query", {"sparql": cross, "timeout": 0.5})
+    assert time.monotonic() - started < 5
     assert slow.is_error
     assert "timed out after 0.5 s" in slow.content[0].text

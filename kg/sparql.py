@@ -1,5 +1,6 @@
 """Read-only, local-only SPARQL over the vault graph."""
 
+import math
 import time
 from pathlib import Path
 
@@ -96,14 +97,19 @@ class _Timed(Graph):
 def run_query(graph: Graph, text: str, limit: int = 100, timeout: float = QUERY_SECONDS) -> dict:
     if limit < 1:
         raise ReadError("limit must be at least 1")
-    if not timeout > 0:
-        raise ReadError("timeout must be positive")
+    try:
+        seconds = float(timeout)
+    except (TypeError, ValueError, OverflowError):
+        seconds = math.nan
+    # 무한대는 데드라인을 끔 — 긴 스캔도 유한한 값으로만
+    if not (seconds > 0 and math.isfinite(seconds)):
+        raise ReadError("timeout must be a positive, finite number of seconds")
     prepared = prepare(text)
     try:
-        return _evaluate(graph, _Timed(graph, timeout), prepared, limit)
+        return _evaluate(graph, _Timed(graph, seconds), prepared, limit)
     except _Timeout:
         raise ReadError(
-            f"query timed out after {timeout:g} s of graph lookups — use more specific patterns, or raise timeout"
+            f"query timed out after {seconds:g} s of graph lookups — use more specific patterns, or raise timeout"
         ) from None
     except Exception as exc:  # 문법은 맞아도 rdflib 이 실행 못 하는 질의 — 결과 순회 중에 터짐
         message = str(exc).splitlines()[0] if str(exc) else type(exc).__name__
