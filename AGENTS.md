@@ -68,7 +68,7 @@ Add a top-level folder only for a new kind of material, never as a bucket (`misc
 
 Notes are the source of truth; `kg/` turns them into RDF. Base IRI
 `https://ontology-of-ontologies.example/` (prefix `kb:`). Known prefixes: rdf, rdfs, owl, xsd, skos,
-dcterms, prov, schema.
+dcterms, prov, schema, bibo.
 
 - A note is in the graph if and only if its front matter has `type`. Notes under `templates/`,
   `docs/` and `inbox/` never are.
@@ -83,7 +83,8 @@ dcterms, prov, schema.
   (`skos:altLabel`); `tags` and `cssclasses` are ignored. Without `label`, `rdfs:label` is the
   note's `title`, else its file name. Classes: `subClassOf`,
   `equivalentClass`, `iri`. Properties: `domain`, `range`, `subPropertyOf`, `inverseOf`,
-  `equivalentProperty`, `iri`. Entities: `sources`, links to reference notes
+  `equivalentProperty`, `iri`, `listIri` (the key's values, in note order and with duplicates,
+  also form one `rdf:Seq` under that predicate — `authors` → `bibo:authorList`). Entities: `sources`, links to reference notes
   (`prov:wasDerivedFrom`). Schema keys take a link, a CURIE or a full IRI.
 - **Any other key** is a relation when its value is a link and a typed literal otherwise. It
   matches the property note whose `id` equals the key; an undeclared key still works.

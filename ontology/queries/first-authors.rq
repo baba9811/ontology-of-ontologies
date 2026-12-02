@@ -1,0 +1,7 @@
+# question: 출처마다 제1저자는?
+SELECT ?reference ?title ?firstAuthor WHERE {
+  ?reference a kb:Reference ;
+             rdfs:label ?title ;
+             bibo:authorList/rdf:_1 ?firstAuthor .
+}
+ORDER BY ?firstAuthor ?title

@@ -382,3 +382,75 @@ def test_printed_iris_read_back(rich_vault):
 def test_describe_keeps_an_empty_comment(rich_vault):
     write_files(rich_vault, {"ontology/extra.ttl": TTL_PREFIXES + 'kb:loose rdfs:comment "" .\n'})
     assert describe(validate(rich_vault), "kb:loose")["comment"] == ""
+
+
+LISTED = {
+    "ontology/properties/authors.md": (
+        '---\ntype: property\nid: authors\ncomment: 저자\niri: "dcterms:creator"\nlistIri: "bibo:authorList"\n---\n'
+    ),
+    "references/src.md": '---\ntype: "[[Reference]]"\nid: src\ntitle: "Source Title"\nauthors: ["Zed", "Kok", "Abe", "Kok"]\n---\n',
+    "ontology/properties/steps.md": '---\ntype: property\nid: steps\ncomment: 단계\nlistIri: "kb:stepList"\n---\n',
+    "entities/w3c.md": '---\ntype: "[[Organization]]"\nid: w3c\nlabel: W3C\nsteps: ["[[sparql]]", "[[개념]]"]\nsources: ["[[src]]"]\n---\n',
+}
+
+
+def test_describe_lists_values_in_note_order(rich_vault):
+    kg = validate(write_files(rich_vault, LISTED))
+    outgoing = describe(kg, "kb:src")["outgoing"]
+    assert [f["value"] for f in outgoing if f["predicate"] == "dcterms:creator"] == ["Zed", "Kok", "Abe", "Kok"]
+    assert not [f for f in outgoing if f["predicate"] == "bibo:authorList" or f["value"].startswith("_:")]
+    facts = describe(kg, "kb:sparql")["sources"][0]["facts"]
+    assert facts["dcterms:creator"] == ["Zed", "Kok", "Abe", "Kok"]
+    steps = [f["value"] for f in describe(kg, "kb:w3c")["outgoing"] if f["predicate"] == "kb:steps"]
+    assert steps == ["kb:sparql", "kb:개념"]
+
+
+def test_overview_shows_list_and_hides_its_members(rich_vault):
+    kg = validate(write_files(rich_vault, LISTED))
+    overview = schema(kg, rich_vault)
+    assert entry(overview["properties"], "key", "authors")["list"] == "bibo:authorList"
+    assert "list" not in entry(overview["properties"], "key", "publishedBy")
+    printed = {u["iri"] for u in overview["undeclared"]}
+    assert not printed & {"bibo:authorList", "kb:stepList", "rdf:_1", "rdf:_4"}
+
+
+def test_graph_never_draws_the_list(rich_vault):
+    text = graph(validate(write_files(rich_vault, LISTED)))["mermaid"]
+    assert "stepList" not in text and "_1" not in text
+    assert "steps" in text
+
+
+def test_describe_incoming_hides_seq_membership(rich_vault):
+    kg = validate(write_files(rich_vault, LISTED))
+    incoming = describe(kg, "kb:sparql", limit=1)["incoming"]
+    assert [(i["subject"], i["predicate"]) for i in incoming] == [("kb:w3c", "kb:steps")]
+
+
+def test_describe_seq_from_turtle(rich_vault):
+    write_files(rich_vault, {
+        **LISTED,
+        "ontology/extra.ttl": TTL_PREFIXES + "@prefix bibo: <http://purl.org/ontology/bibo/> .\n"
+        "@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .\n@prefix dcterms: <http://purl.org/dc/terms/> .\n"
+        'kb:sparql bibo:authorList [ a rdf:Seq ; rdf:_1 "A" ; rdf:_2 "A" ] .\n'
+        'kb:w3c dcterms:creator "X" ; bibo:authorList [ rdf:_1 "Y" ] .\n'
+        'kb:개념 dcterms:creator "B" ; bibo:authorList [ a rdf:Seq ; rdf:_2 "B" ; rdf:_0 "zero" ; rdf:_note "n" ;\n'
+        '    <http://www.w3.org/1999/02/22-rdf-syntax-ns#_²> "sup" ] ; rdf:_flag "1" .\n',
+    })
+    kg = validate(rich_vault)
+    sparql = describe(kg, "kb:sparql")["outgoing"]
+    assert [f["value"] for f in sparql if f["predicate"] == "bibo:authorList"] == ["A", "A"]
+    assert not [f for f in sparql if f["value"].startswith("_:")]
+    w3c = describe(kg, "kb:w3c")["outgoing"]
+    assert [f["value"] for f in w3c if f["predicate"] == "dcterms:creator"] == ["X"]
+    concept = describe(kg, "kb:개념")["outgoing"]
+    assert [f["value"] for f in concept if f["predicate"] == "dcterms:creator"] == ["B"]
+    assert "rdf:_flag" in {u["iri"] for u in schema(kg, rich_vault)["undeclared"]}
+
+
+def test_unused_list_iri_reads_back(rich_vault):
+    write_files(rich_vault, {
+        "ontology/properties/editors.md": '---\ntype: property\nid: editors\ncomment: 편집자\nlistIri: "bibo:editorList"\n---\n',
+    })
+    kg = validate(rich_vault)
+    assert entry(schema(kg, rich_vault)["properties"], "key", "editors")["list"] == "bibo:editorList"
+    assert resolve(kg, "bibo:editorList") == URIRef("http://purl.org/ontology/bibo/editorList")

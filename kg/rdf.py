@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from pathlib import Path
 
-from rdflib import Graph, Literal, Namespace, URIRef
+from rdflib import BNode, Graph, Literal, Namespace, URIRef
 from rdflib.namespace import OWL, PROV, RDF, RDFS, SKOS, XSD
 
 from kg.notes import Note, Vault, load_vault, parse_link, prop, vault_files
@@ -22,11 +22,12 @@ PREFIXES: dict[str, str] = {
     "dcterms": "http://purl.org/dc/terms/",
     "prov": "http://www.w3.org/ns/prov#",
     "schema": "https://schema.org/",
+    "bibo": "http://purl.org/ontology/bibo/",
     "kb": BASE,
 }
 ID_PATTERN = re.compile(r'[^\s#/?%<>"{}|\\^`\[\]]+')
 _FORBIDDEN = re.compile(r'[\s#/?%<>"{}|\\^`\[\]]')
-_HTTP_IRI = re.compile(r"https?://\S+")
+_HTTP_IRI = re.compile(r'https?://[^\s<>"{}|\\^`]+')
 _ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 IGNORED_KEYS = {"tags", "cssclasses"}
@@ -43,7 +44,7 @@ SCHEMA_KEYS = {
 }
 KIND_KEYS = {
     "class": {*SCHEMA_KEYS["class"], "iri"},
-    "property": {*SCHEMA_KEYS["property"], "iri"},
+    "property": {*SCHEMA_KEYS["property"], "iri", "listiri"},
     "entity": {"sources"},
 }
 KIND_ONLY_KEYS = set().union(*KIND_KEYS.values())
@@ -107,6 +108,7 @@ class Build:
     errors: list[str]
     warnings: list[str]
     notes: dict[URIRef, Note] = field(default_factory=dict)  # IRI -> its note; outside IRIs too
+    lists: dict[URIRef, URIRef] = field(default_factory=dict)  # property IRI -> listIri (rdf:Seq in note order)
 
 
 class _Converter:
@@ -126,6 +128,7 @@ class _Converter:
         self.untyped: set[str] = set()
         self.idents: dict[str, str] = {}
         self.with_sources: set[str] = set()
+        self.lists: dict[str, URIRef] = {}  # property note path -> listIri
 
     def iri_of(self, note: Note) -> URIRef:
         return self.iris.get(note.path) or KB[iri_segment(note.name)]
@@ -172,14 +175,32 @@ class _Converter:
                 else:
                     self.iris[note.path] = external
                     self.external.add(note.path)
+            if note.kind == "property" and front.get("listiri") not in (None, ""):
+                listed = expand(front["listiri"])
+                if listed is None:
+                    self.errors.append(f"{note.path}: listIri: cannot expand {front['listiri']!r}")
+                else:
+                    self.lists[note.path] = listed
         for ident, paths in seen.items():
             if len(paths) > 1:
                 self.errors.append(f"duplicate id '{ident}': {', '.join(paths)}")
+        # 평면 술어 하나에 목록 술어 하나 — 어긋나면 describe 가 남의 목록으로 값을 펼침
+        curie = self.graph.namespace_manager.normalizeUri
+        pairs = {(self.iris[path], listed) for path, listed in self.lists.items()}
+        for side, other in ((0, 1), (1, 0)):
+            grouped: dict[URIRef, set[URIRef]] = {}
+            for pair in pairs:
+                grouped.setdefault(pair[side], set()).add(pair[other])
+            for iri, partners in sorted(grouped.items()):
+                if len(partners) > 1:
+                    names = ", ".join(sorted(curie(p) for p in partners))
+                    self.errors.append(f"listIri: {curie(iri)} pairs with more than one property or list: {names}")
 
     def convert(self, note: Note) -> None:
         s = self.iri_of(note)
         # iri 로 외부 용어를 재사용한 노트는 그 용어에 대한 트리플을 만들지 않음 — 남의 어휘 재정의 방지
         add = (lambda triple: None) if note.path in self.external else self.graph.add
+        self.seqs: dict[URIRef, list] = {}  # listIri -> members, 대소문자만 다른 키도 한 Seq 로
         keys = {str(k).casefold() for k in note.front}
         if "label" not in keys:
             # 라벨 없으면 출처가 밝힌 제목, 그것도 없으면 파일명
@@ -194,7 +215,8 @@ class _Converter:
         for raw_key, value in note.front.items():
             key = str(raw_key)
             k = key.casefold()
-            if k in IGNORED_KEYS or k == "id" or (k == "iri" and note.kind != "entity"):
+            schema_only = (k == "iri" and note.kind != "entity") or (k == "listiri" and note.kind == "property")
+            if k in IGNORED_KEYS or k == "id" or schema_only:
                 continue
             if k == "type":
                 if note.kind == "entity":
@@ -211,6 +233,13 @@ class _Converter:
                 self.errors.append(f"{note.path}: {key}: not allowed on {note.kind} notes")
             else:
                 self.convert_other(note, s, key, value, add)
+        for listed, members in self.seqs.items():
+            # 집합인 RDF 에서 순서·중복을 지키는 사본 — rdf:_n 이 노트 순서
+            seq = BNode()
+            add((s, listed, seq))
+            add((seq, RDF.type, RDF.Seq))
+            for n, obj in enumerate(members, 1):
+                add((seq, URIRef(f"{RDF}_{n}"), obj))
 
     def convert_type(self, note: Note, s: URIRef, value) -> None:
         for item in _items(value):
@@ -292,6 +321,7 @@ class _Converter:
         if note.path not in use["notes"]:
             use["notes"].append(note.path)
 
+        members = []
         for item in _items(value):
             if item is None or item == "":
                 continue
@@ -302,13 +332,18 @@ class _Converter:
             if found is _BROKEN:
                 continue
             if found is _NOT_LINK:
-                add((s, predicate, _literal(item)))
+                members.append(_literal(item))
                 use["literal"] = True
             else:
-                add((s, predicate, self.iri_of(found)))
+                members.append(self.iri_of(found))
                 use["link"] = True
                 if found.kind is None:
                     self.untyped.add(found.path)
+        for obj in members:
+            add((s, predicate, obj))
+        listed = self.lists.get(declared[0].path) if declared is not None else None
+        if listed is not None and members:
+            self.seqs.setdefault(listed, []).extend(members)
 
     def range_type(self, note: Note) -> URIRef | None:
         """Property type implied by the first range value, if any."""
@@ -391,4 +426,5 @@ def build(root: Path, tracked_only: bool = False) -> Build:
     converter.finish()
     converter.merge_turtle(root, tracked_only)
     notes = {converter.iri_of(note): note for note in vault.graph_notes()}
-    return Build(converter.graph, vault.errors + converter.errors, converter.warnings, notes)
+    lists = {converter.iris[path]: listed for path, listed in converter.lists.items()}
+    return Build(converter.graph, vault.errors + converter.errors, converter.warnings, notes, lists)

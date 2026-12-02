@@ -1,11 +1,12 @@
 """Views of the vault graph for agents: find a node by name, describe it, read the schema."""
 
+import re
 import unicodedata
 from collections import Counter
 from pathlib import Path
 from urllib.parse import unquote
 
-from rdflib import Literal, URIRef
+from rdflib import BNode, Literal, URIRef
 from rdflib.namespace import OWL, PROV, RDF, RDFS, SKOS, XSD
 
 from kg.notes import prop
@@ -105,7 +106,7 @@ def resolve(kg: Build, ref: str, among: set | None = None) -> URIRef:
     iri = URIRef(ref[1:-1]) if ref.startswith("<") and ref.endswith(">") else expand(ref)
     graph = kg.graph
     if iri is not None and (
-        iri in kg.notes or (iri, None, None) in graph or (None, None, iri) in graph or (None, iri, None) in graph
+        iri in kg.notes or iri in kg.lists.values() or (iri, None, None) in graph or (None, None, iri) in graph or (None, iri, None) in graph
     ):
         return iri
     wanted = _norm(ref)
@@ -183,23 +184,74 @@ def _fact(kg: Build, predicate, value) -> dict:
     }
 
 
+_MEMBERSHIP = re.compile(re.escape(f"{RDF}_") + r"([1-9][0-9]*)")
+
+
+def _index(predicate) -> int | None:
+    """n of a container membership property rdf:_n (n ≥ 1), else None."""
+    match = _MEMBERSHIP.fullmatch(str(predicate))
+    return int(match.group(1)) if match else None
+
+
+def _seq(kg: Build, node) -> list | None:
+    """Members of a typed rdf:Seq blank node in rdf:_n order, duplicates kept; None for anything else."""
+    if not isinstance(node, BNode) or (node, RDF.type, RDF.Seq) not in kg.graph:
+        return None
+    numbered = [(_index(p), o) for p, o in kg.graph.predicate_objects(node) if _index(p)]
+    return [o for _, o in sorted(numbered, key=lambda no: no[0])]
+
+
+def _facts(kg: Build, node) -> list[tuple]:
+    """(predicate, value) pairs sorted; a listIri Seq shows as its members, never as a blank node.
+
+    With its flat predicate present, the one Seq orders that predicate's values and is not shown
+    itself; otherwise its members appear under the list predicate.
+    """
+    graph = kg.graph
+    pairs = sorted(
+        ((p, o) for p, o in graph.predicate_objects(node) if p not in SHOWN_APART),
+        key=lambda po: (str(po[0]), str(po[1])),
+    )
+    flat_of = {listed: flat for flat, listed in kg.lists.items()}
+    ordering = {}  # flat predicate -> (its Seq node, members)
+    for flat, listed in kg.lists.items():
+        seqs = [s for s in graph.objects(node, listed) if _seq(kg, s) is not None]
+        if len(seqs) == 1 and (node, flat, None) in graph:
+            ordering[flat] = (seqs[0], _seq(kg, seqs[0]))
+    out, done = [], set()
+    for p, o in pairs:
+        if p in ordering:
+            if p not in done:
+                done.add(p)
+                members = ordering[p][1]
+                # Seq 밖 값(손으로 쓴 Turtle 등)은 Seq 순서 뒤에 붙임
+                out += [(p, m) for m in members] + [(q, v) for q, v in pairs if q == p and v not in members]
+            continue
+        if p in flat_of and ordering.get(flat_of[p], (None,))[0] == o:
+            continue
+        members = _seq(kg, o) if p in flat_of else None
+        out += [(p, o)] if members is None else [(p, m) for m in members]
+    return out
+
+
 def describe(kg: Build, ref: str, limit: int = 50) -> dict:
     _check_limit(limit)
     node = resolve(kg, ref)
     graph = kg.graph
-    outgoing = sorted(
-        ((p, o) for p, o in graph.predicate_objects(node) if p not in SHOWN_APART),
-        key=lambda po: (str(po[0]), str(po[1])),
+    outgoing = _facts(kg, node)
+    # Seq 의 rdf:_n 은 목록 주인 쪽에서 보임 — 빈 노드 주어는 resolve 로 되읽히지 않음
+    incoming = sorted(
+        ((s, p) for s, p in graph.subject_predicates(node) if not (isinstance(s, BNode) and _index(p))),
+        key=lambda sp: (str(sp[1]), str(sp[0])),
     )
-    incoming = sorted(graph.subject_predicates(node), key=lambda sp: (str(sp[1]), str(sp[0])))
     sources = []
     for source in sorted(graph.objects(node, PROV.wasDerivedFrom), key=str):
         values: dict[str, list[str]] = {}
-        for p, o in graph.predicate_objects(source):
-            if isinstance(o, Literal) and p not in SHOWN_APART:
+        for p, o in _facts(kg, source):
+            if isinstance(o, Literal):
                 values.setdefault(term(graph, p), []).append(str(o))
-        # 값 하나면 문자열, 여럿이면 목록 — 저자 여럿인 출처에서 값이 사라지지 않게
-        facts = {p: v[0] if len(v) == 1 else sorted(v) for p, v in sorted(values.items())}
+        # 값 하나면 문자열, 여럿이면 목록 — 저자 여럿인 출처에서 값이 사라지지 않게 · 순서는 _facts 그대로
+        facts = {p: v[0] if len(v) == 1 else v for p, v in sorted(values.items())}
         sources.append({"iri": term(graph, source), "label": label(kg, source), "facts": facts})
     note = kg.notes.get(node)
     # iri 로 바깥 용어를 재사용한 노트는 그래프에 comment 를 쓰지 않음 — 노트 값으로 보충
@@ -349,8 +401,12 @@ def schema(kg: Build, root: Path, class_ref: str | None = None) -> dict:
             "values": _values(objects),
             "reads": _reads(kg, iri, key),
         })
+        if iri in kg.lists:
+            properties[-1]["list"] = term(graph, kg.lists[iri])
     undeclared = []
-    for predicate in sorted(set(graph.predicates()) - NOT_KEYS - set(declared), key=str):
+    # listIri 와 rdf:_n 은 속성의 list 로만 보임 — 키처럼 세면 rdf:_1…rdf:_53 이 목록을 덮음
+    hidden = set(kg.lists.values()) | {p for p in graph.predicates() if _index(p)}
+    for predicate in sorted(set(graph.predicates()) - NOT_KEYS - set(declared) - hidden, key=str):
         pairs = sorted(graph.subject_objects(predicate), key=lambda so: (str(so[0]), str(so[1])))
         undeclared.append({
             "iri": term(graph, predicate),

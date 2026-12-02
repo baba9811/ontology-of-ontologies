@@ -28,7 +28,9 @@ Add `--json` to any CLI read for machine-readable output.
 
 1. `schema` first. Read the classes, the properties and their `reads` line (the direction
    of each relation; `A | B` lists every type seen, most frequent first), and the undeclared
-   keys, which are queryable like declared ones.
+   keys, which are queryable like declared ones. A property with `list` keeps its values in
+   note order as an `rdf:Seq`: `?r bibo:authorList/rdf:_1 ?first` is the first author, and
+   `?r bibo:authorList ?l . ?l ?m ?a FILTER(REGEX(STR(?m), "#_[1-9][0-9]*$"))` counts every one.
 2. `schema CLASS` when the question is about one kind of thing.
 3. `find` the things the question names. Take IRIs from its result.
 4. `describe` each one. It often answers the question with no SPARQL at all.

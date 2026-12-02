@@ -392,3 +392,96 @@ def test_commit_scope_skips_untracked_turtle(tmp_path):
     (tmp_path / "ontology/scratch.ttl").write_text("not turtle\n", encoding="utf-8")
     assert build(tmp_path, tracked_only=True).errors == []
     assert has_error(build(tmp_path), "ontology/scratch.ttl")
+
+
+BIBO = Namespace("http://purl.org/ontology/bibo/")
+AUTHORS = '---\ntype: property\nid: authors\ncomment: 저자\niri: "dcterms:creator"\nlistIri: "bibo:authorList"\n---\n'
+
+
+def seq_members(g, s, list_predicate):
+    """Members of the one rdf:Seq under list_predicate, in rdf:_n order; numbering must be 1..n."""
+    seqs = list(g.objects(s, list_predicate))
+    assert len(seqs) == 1
+    assert (seqs[0], RDF.type, RDF.Seq) in g
+    prefix = f"{RDF}_"
+    items = sorted((int(str(p)[len(prefix):]), o) for p, o in g.predicate_objects(seqs[0]) if str(p).startswith(prefix))
+    assert [i for i, _ in items] == list(range(1, len(items) + 1))
+    return [o for _, o in items]
+
+
+def test_list_iri_keeps_order_and_duplicates(tmp_path):
+    result = vault(tmp_path, {
+        "ontology/classes/Reference.md": REFERENCE,
+        "ontology/properties/authors.md": AUTHORS,
+        "references/fair.md": '---\ntype: "[[Reference]]"\nid: fair\nauthors: ["Wilkinson", "Kok", "Dumontier", "Kok"]\n---\n',
+    })
+    assert result.errors == []
+    g = result.graph
+    assert seq_members(g, KB.fair, BIBO.authorList) == [Literal(n) for n in ["Wilkinson", "Kok", "Dumontier", "Kok"]]
+    assert set(g.objects(KB.fair, DCTERMS.creator)) == {Literal("Wilkinson"), Literal("Kok"), Literal("Dumontier")}
+    assert result.lists == {DCTERMS.creator: BIBO.authorList}
+
+
+def test_list_iri_scalar_value_and_skipped_items(tmp_path):
+    result = vault(tmp_path, {
+        "ontology/classes/Reference.md": REFERENCE,
+        "ontology/properties/authors.md": AUTHORS,
+        "references/solo.md": '---\ntype: "[[Reference]]"\nid: solo\nauthors: "Solo"\n---\n',
+        "references/gaps.md": '---\ntype: "[[Reference]]"\nid: gaps\nauthors: ["A", "", null, "B"]\n---\n',
+        "references/none.md": '---\ntype: "[[Reference]]"\nid: none\nauthors: []\n---\n',
+    })
+    g = result.graph
+    assert seq_members(g, KB.solo, BIBO.authorList) == [Literal("Solo")]
+    assert seq_members(g, KB.gaps, BIBO.authorList) == [Literal("A"), Literal("B")]
+    assert list(g.objects(KB.none, BIBO.authorList)) == []
+
+
+def test_list_iri_links_become_iris(tmp_path):
+    result = vault(tmp_path, {
+        "ontology/classes/Standard.md": STANDARD,
+        "ontology/properties/steps.md": '---\ntype: property\nid: steps\ncomment: 단계\nlistIri: "kb:stepList"\n---\n',
+        "entities/b.md": '---\ntype: "[[Standard]]"\nid: b\n---\n',
+        "entities/a.md": '---\ntype: "[[Standard]]"\nid: a\nsteps: ["[[b]]", "[[a]]"]\n---\n',
+    })
+    assert result.errors == []
+    assert seq_members(result.graph, KB.a, KB.stepList) == [KB.b, KB.a]
+    assert (KB.steps, RDF.type, OWL.ObjectProperty) in result.graph
+
+
+def test_list_iri_errors(tmp_path):
+    result = vault(tmp_path, {
+        "ontology/classes/Standard.md": '---\ntype: class\nid: Standard\ncomment: 표준\nlistIri: "kb:x"\n---\n',
+        "ontology/properties/bad.md": '---\ntype: property\nid: bad\ncomment: 나쁨\nlistIri: "nope:x"\n---\n',
+        "entities/e.md": '---\ntype: "[[Standard]]"\nid: e\nlistIri: "kb:y"\n---\n',
+    })
+    assert has_error(result, "ontology/properties/bad.md", "listIri", "cannot expand")
+    assert has_error(result, "ontology/classes/Standard.md", "listIri", "not allowed on class")
+    assert has_error(result, "entities/e.md", "listIri", "not allowed on entity")
+
+
+def test_list_iri_case_variant_keys_share_one_seq(tmp_path):
+    result = vault(tmp_path, {
+        "ontology/classes/Reference.md": REFERENCE,
+        "ontology/properties/authors.md": AUTHORS,
+        "references/r.md": '---\ntype: "[[Reference]]"\nid: r\nauthors: ["Zed", "Zed"]\nAuthors: ["Abe", "Abe"]\n---\n',
+    })
+    assert seq_members(result.graph, KB.r, BIBO.authorList) == [Literal(n) for n in ["Zed", "Zed", "Abe", "Abe"]]
+
+
+def test_list_iri_must_pair_one_to_one(tmp_path):
+    result = vault(tmp_path, {
+        "ontology/properties/authors.md": AUTHORS,
+        "ontology/properties/byline.md": '---\ntype: property\nid: byline\ncomment: 바이라인\niri: "dcterms:creator"\nlistIri: "kb:bylineList"\n---\n',
+        "ontology/properties/editors.md": '---\ntype: property\nid: editors\ncomment: 편집자\nlistIri: "bibo:authorList"\n---\n',
+    })
+    assert has_error(result, "listIri", "dcterms:creator")
+    assert has_error(result, "listIri", "bibo:authorList")
+
+
+def test_list_iri_and_iri_reject_unsafe_iris(tmp_path):
+    result = vault(tmp_path, {
+        "ontology/properties/bad.md": '---\ntype: property\nid: bad\ncomment: 나쁨\nlistIri: "https://example.org/bad>"\n---\n',
+        "ontology/properties/worse.md": '---\ntype: property\nid: worse\ncomment: 나쁨\niri: "https://example.org/a{b}"\n---\n',
+    })
+    assert has_error(result, "bad.md", "listIri", "cannot expand")
+    assert has_error(result, "worse.md", "iri", "cannot expand")

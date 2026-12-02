@@ -1,0 +1,10 @@
+# question: 출처마다 저자는 몇 명인가?
+SELECT ?reference ?title (COUNT(?member) AS ?authors) WHERE {
+  ?reference a kb:Reference ;
+             rdfs:label ?title ;
+             bibo:authorList ?list .
+  ?list ?member ?author .
+  FILTER(REGEX(STR(?member), "#_[1-9][0-9]*$"))
+}
+GROUP BY ?reference ?title
+ORDER BY DESC(?authors) ?title
