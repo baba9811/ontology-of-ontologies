@@ -1,6 +1,6 @@
 ---
 type: reference
-title: "RDFLib documentation"
+title: "RDFLib"
 url: https://rdflib.readthedocs.io/en/stable/
 tier: authoritative-doc
 verified: true

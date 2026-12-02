@@ -1,6 +1,6 @@
 ---
 type: reference
-title: "Semantic Web for the Working Ontologist, 3rd ed."
+title: "Semantic Web for the Working Ontologist: Third Edition"
 url: https://dspace.rpi.edu/items/e5433002-1aa9-439b-a573-df6e83f7ee4f
 tier: secondary
 verified: true

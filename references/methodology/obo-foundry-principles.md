@@ -1,6 +1,6 @@
 ---
 type: reference
-title: "OBO Foundry Principles"
+title: "OBO Foundry Principles: Overview"
 url: https://obofoundry.org/principles/fp-000-summary.html
 tier: authoritative-doc
 verified: true

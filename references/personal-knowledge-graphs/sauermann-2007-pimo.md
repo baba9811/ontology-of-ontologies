@@ -1,6 +1,6 @@
 ---
 type: reference
-title: "PIMO: A Framework for Representing Personal Information Models"
+title: "PIMO – A Framework for Representing Personal Information Models"
 url: https://av.dfki.de/publications/pimo-a-framework-for-representing-personal-information-models/
 tier: peer-reviewed
 verified: true

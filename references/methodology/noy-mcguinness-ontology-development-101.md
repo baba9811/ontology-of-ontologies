@@ -14,6 +14,6 @@ tags:
   - method
 ---
 
-첫 온톨로지를 만드는 단계별 방법론. 범위 정의 → 재사용 검토 → 용어 → 클래스 → 속성 순서.
+첫 온톨로지를 만드는 단계별 방법론.
 
 [원문](https://protege.stanford.edu/publications/ontology_development/ontology101.pdf)

@@ -1,6 +1,6 @@
 ---
 type: reference
-title: "OWL 2 Web Ontology Language Primer"
+title: "OWL 2 Web Ontology Language Primer (Second Edition)"
 url: https://www.w3.org/TR/owl2-primer/
 tier: primary
 verified: true

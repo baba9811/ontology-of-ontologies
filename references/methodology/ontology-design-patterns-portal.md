@@ -1,6 +1,6 @@
 ---
 type: reference
-title: "Ontology Design Patterns"
+title: "Ontology Design Patterns . org (ODP)"
 url: http://ontologydesignpatterns.org/
 tier: authoritative-doc
 verified: true

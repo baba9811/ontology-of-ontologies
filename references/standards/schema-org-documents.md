@@ -1,6 +1,6 @@
 ---
 type: reference
-title: "Schema.org Documents"
+title: "Documentation - schema.org"
 url: https://schema.org/docs/documents.html
 tier: primary
 verified: true
@@ -10,6 +10,6 @@ tags:
   - vocabulary
 ---
 
-가장 널리 재사용되는 일상 개념 어휘의 문서·릴리스 목록.
+가장 널리 재사용되는 일상 개념 어휘(schema.org)의 공식 문서 목록.
 
 [원문](https://schema.org/docs/documents.html)

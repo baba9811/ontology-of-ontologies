@@ -1,6 +1,6 @@
 ---
 type: reference
-title: "LinkML"
+title: "LinkML Documentation"
 url: https://linkml.io/linkml/
 tier: authoritative-doc
 verified: true

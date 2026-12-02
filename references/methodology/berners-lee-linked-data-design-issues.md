@@ -1,6 +1,6 @@
 ---
 type: reference
-title: "Linked Data — Design Issues"
+title: "Linked Data - Design Issues"
 url: https://www.w3.org/DesignIssues/LinkedData.html
 tier: primary
 verified: true
