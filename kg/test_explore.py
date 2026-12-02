@@ -3,7 +3,7 @@ import unicodedata
 import pytest
 
 from kg.conftest import write_files
-from kg.explore import describe, find
+from kg.explore import describe, find, schema
 from kg.shapes import validate
 from kg.sparql import ReadError
 
@@ -107,3 +107,74 @@ def test_reads_survive_graph_errors(rich_vault):
     result = find(validate(rich_vault), "sparql")
     assert first(result)["iri"] == "kb:sparql"
     assert result["graph_errors"] >= 1
+
+
+def entry(items, key, value):
+    return next(item for item in items if item[key] == value)
+
+
+def test_overview_lists_classes_with_counts(kg, rich_vault):
+    classes = schema(kg, rich_vault)["classes"]
+    standard = entry(classes, "iri", "kb:Standard")
+    assert (standard["instances"], standard["comment"], standard["label"]) == (2, "표준 문서", "Standard")
+    assert entry(classes, "iri", "kb:Reference")["superclasses"] == ["prov:Entity"]
+
+
+def test_overview_declared_property_direction(kg, rich_vault):
+    published = entry(schema(kg, rich_vault)["properties"], "key", "publishedBy")
+    assert published["iri"] == "kb:publishedBy"
+    assert published["kind"] == "owl:ObjectProperty"
+    assert (published["domain"], published["range"]) == (["kb:Standard"], ["kb:Organization"])
+    assert (published["uses"], published["values"]) == (1, "link")
+    assert published["reads"] == "Standard —publishedBy→ Organization"
+
+
+def test_overview_outside_iri_property(kg, rich_vault):
+    overview = schema(kg, rich_vault)
+    title = entry(overview["properties"], "key", "title")
+    assert (title["iri"], title["comment"], title["uses"], title["values"]) == ("dcterms:title", "제목", 1, "literal")
+    assert title["reads"] == "Reference —title→ literal"
+    assert "dcterms:title" not in [u["iri"] for u in overview["undeclared"]]
+
+
+def test_overview_undeclared_keys(kg, rich_vault):
+    undeclared = schema(kg, rich_vault)["undeclared"]
+    assert {"iri": "kb:buildsOn", "uses": 1, "values": "link", "example": "kb:sparql",
+            "reads": "Standard —buildsOn→ Standard"} in undeclared
+    assert entry(undeclared, "iri", "kb:url")["values"] == "literal"
+    reserved = {"rdf:type", "rdfs:label", "rdfs:comment", "skos:altLabel", "prov:wasDerivedFrom",
+                "rdfs:subClassOf", "rdfs:domain", "rdfs:range"}
+    assert not reserved & {u["iri"] for u in undeclared}
+
+
+def test_overview_reserved_and_examples(kg, rich_vault):
+    overview = schema(kg, rich_vault)
+    assert overview["reserved"]["sources"] == "prov:wasDerivedFrom"
+    assert overview["examples"] == [{"file": "ontology/queries/q.rq", "question": "표준은?"}]
+    assert overview["prefixes"]["kb"] == "https://kyubum-ontology.example/"
+    assert overview["graph_errors"] == 0
+
+
+def test_class_detail(kg, rich_vault):
+    standard = schema(kg, rich_vault, "Standard")
+    assert standard["class"]["iri"] == "kb:Standard"
+    assert standard["class"]["instances"] == 2
+    assert {"predicate": "kb:publishedBy", "label": "publishedBy", "uses": 1, "values": ["kb:Organization"]} in standard["outgoing"]
+    assert {"predicate": "kb:buildsOn", "label": "buildsOn", "uses": 1, "from": ["kb:Standard"]} in standard["incoming"]
+    organization = schema(kg, rich_vault, "Organization")
+    assert {"predicate": "kb:publishedBy", "label": "publishedBy", "uses": 1, "from": ["kb:Standard"]} in organization["incoming"]
+    reference = schema(kg, rich_vault, "kb:Reference")
+    assert {"predicate": "kb:url", "label": "url", "uses": 1, "values": ["xsd:anyURI"]} in reference["outgoing"]
+    assert reference["class"]["superclasses"] == ["prov:Entity"]
+
+
+def test_class_detail_lists_subclasses(rich_vault):
+    write_files(rich_vault, {
+        "ontology/classes/Recommendation.md": '---\ntype: class\nid: Recommendation\ncomment: 권고안\nsubClassOf: "[[Standard]]"\n---\n',
+    })
+    assert schema(validate(rich_vault), rich_vault, "Standard")["class"]["subclasses"] == ["kb:Recommendation"]
+
+
+def test_class_detail_rejects_non_class(kg, rich_vault):
+    with pytest.raises(ReadError, match="^'kb:sparql' is not a class$"):
+        schema(kg, rich_vault, "kb:sparql")

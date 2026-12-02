@@ -1,4 +1,4 @@
-"""Knowledge graph CLI. Usage: python -m kg {check,report,export,query,examples,find,describe} --help"""
+"""Knowledge graph CLI. Usage: python -m kg {check,report,export,query,schema,find,describe,examples} --help"""
 
 import argparse
 import json
@@ -7,7 +7,7 @@ from pathlib import Path
 
 import yaml
 
-from kg.explore import describe, find
+from kg.explore import describe, find, schema
 from kg.shapes import validate
 from kg.sparql import ReadError, check_examples, examples, run_query
 
@@ -54,6 +54,8 @@ def main(argv: list[str] | None = None, root: Path = Path(".")) -> int:
     query.add_argument("--json", action="store_true", help="print the result as JSON")
     as_json = argparse.ArgumentParser(add_help=False)
     as_json.add_argument("--json", action="store_true", help="print JSON instead of YAML")
+    overview = commands.add_parser("schema", parents=[as_json], help="schema overview, or one class's detail")
+    overview.add_argument("class_ref", nargs="?", metavar="CLASS")
     commands.add_parser("examples", parents=[as_json], help="validated example questions and their SPARQL")
     lookup = commands.add_parser("find", parents=[as_json], help="find nodes by label, alias, id or file name")
     lookup.add_argument("text")
@@ -89,6 +91,7 @@ def main(argv: list[str] | None = None, root: Path = Path(".")) -> int:
             sys.stdout.write(turtle)
         return 0
     reads = {
+        "schema": lambda: schema(result, Path(root), args.class_ref),
         "examples": lambda: examples(Path(root)),
         "find": lambda: find(result, args.text, args.type, args.limit),
         "describe": lambda: describe(result, args.ref, args.limit),

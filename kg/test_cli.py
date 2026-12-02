@@ -127,3 +127,11 @@ def test_find_and_describe_cli(tmp_path, capsys):
     assert json.loads(capsys.readouterr().out)["iri"] == "kb:개념"
     assert main(["describe", "nope"], root=root) == 1
     assert "no match" in capsys.readouterr().err
+
+
+def test_schema_cli(tmp_path, capsys):
+    root = vault(tmp_path)
+    assert main(["schema", "--json"], root=root) == 0
+    assert "classes" in json.loads(capsys.readouterr().out)
+    assert main(["schema", "Standard"], root=root) == 0
+    assert yaml.safe_load(capsys.readouterr().out)["class"]["iri"] == "kb:Standard"

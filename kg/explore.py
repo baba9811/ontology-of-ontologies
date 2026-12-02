@@ -1,16 +1,38 @@
 """Views of the vault graph for agents: find a node by name, describe it, read the schema."""
 
 import unicodedata
+from collections import Counter
+from pathlib import Path
 from urllib.parse import unquote
 
 from rdflib import Literal, URIRef
-from rdflib.namespace import PROV, RDF, RDFS, SKOS
+from rdflib.namespace import OWL, PROV, RDF, RDFS, SKOS, XSD
 
-from kg.rdf import Build, expand
-from kg.sparql import ReadError, term
+from kg.notes import prop
+from kg.rdf import PREFIXES, Build, expand
+from kg.sparql import ReadError, examples, term
 
 # describe 가 따로 보여주는 술어 — outgoing 에서 제외
 SHOWN_APART = {RDF.type, RDFS.label, SKOS.altLabel, RDFS.comment, PROV.wasDerivedFrom}
+RESERVED = {
+    "type": RDF.type,
+    "label": RDFS.label,
+    "aliases": SKOS.altLabel,
+    "comment": RDFS.comment,
+    "sources": PROV.wasDerivedFrom,
+}
+# 노트 키가 아닌 술어 — 예약 키와 스키마 키
+NOT_KEYS = {
+    *RESERVED.values(),
+    RDFS.subClassOf,
+    OWL.equivalentClass,
+    RDFS.domain,
+    RDFS.range,
+    RDFS.subPropertyOf,
+    OWL.inverseOf,
+    OWL.equivalentProperty,
+}
+PROPERTY_KINDS = (OWL.ObjectProperty, OWL.DatatypeProperty, RDF.Property)
 
 
 def _norm(text) -> str:
@@ -30,11 +52,15 @@ def label(kg: Build, node) -> str | None:
     return note.name if note else None
 
 
+def _local(node) -> str:
+    return unquote(str(node).rsplit("/", 1)[-1].rsplit("#", 1)[-1])
+
+
 def _fields(kg: Build, node: URIRef) -> list[tuple[str, str]]:
     """Names a node can be found by, normalized: labels, aliases, IRI local name, file name."""
     names = [("label", text) for text in kg.graph.objects(node, RDFS.label)]
     names += [("alias", text) for text in kg.graph.objects(node, SKOS.altLabel)]
-    names.append(("id", unquote(str(node).rsplit("/", 1)[-1].rsplit("#", 1)[-1])))
+    names.append(("id", _local(node)))
     if note := kg.notes.get(node):
         names.append(("file", note.name))
     return [(field, _norm(text)) for field, text in names if _norm(text)]
@@ -167,5 +193,142 @@ def describe(kg: Build, ref: str, limit: int = 50) -> dict:
         ],
         "sources": sources,
         "truncated": {"outgoing": len(outgoing) > limit, "incoming": len(incoming) > limit},
+        "graph_errors": len(kg.errors),
+    }
+
+
+def _values(objects: list) -> str | None:
+    kinds = {isinstance(o, Literal) for o in objects}
+    if not kinds:
+        return None
+    return "mixed" if len(kinds) == 2 else ("literal" if True in kinds else "link")
+
+
+def _common_type(kg: Build, nodes) -> str | None:
+    counts = Counter(t for n in nodes for t in kg.graph.objects(n, RDF.type))
+    if not counts:
+        return None
+    top = max(counts.values())
+    return label(kg, min((t for t, c in counts.items() if c == top), key=str))
+
+
+def _reads(kg: Build, predicate: URIRef, name: str) -> str:
+    """Reading direction, e.g. 'Standard —publishedBy→ Organization'."""
+    graph = kg.graph
+    pairs = list(graph.subject_objects(predicate))
+    domain = graph.value(predicate, RDFS.domain)
+    subject = label(kg, domain) if domain is not None else _common_type(kg, [s for s, _ in pairs])
+    range_ = graph.value(predicate, RDFS.range)
+    if range_ is not None:
+        obj = term(graph, range_) if str(range_).startswith(str(XSD)) else label(kg, range_)
+    elif pairs and all(isinstance(o, Literal) for _, o in pairs):
+        obj = "literal"
+    else:
+        obj = _common_type(kg, [o for _, o in pairs if isinstance(o, URIRef)])
+    return f"{subject or '?'} —{name}→ {obj or '?'}"
+
+
+def _classes(kg: Build) -> list[URIRef]:
+    return sorted((c for c in kg.graph.subjects(RDF.type, OWL.Class) if isinstance(c, URIRef)), key=str)
+
+
+def _instances(kg: Build, cls: URIRef) -> set:
+    return {s for c in _class_and_subclasses(kg, cls) for s in kg.graph.subjects(RDF.type, c)}
+
+
+def _text(value) -> str | None:
+    return str(value) if value not in (None, "") else None
+
+
+def _class_info(kg: Build, cls: URIRef) -> dict:
+    graph = kg.graph
+    return {
+        "iri": term(graph, cls),
+        "label": label(kg, cls),
+        "comment": _text(graph.value(cls, RDFS.comment)),
+        "superclasses": sorted(term(graph, o) for o in graph.objects(cls, RDFS.subClassOf)),
+        "instances": len(_instances(kg, cls)),
+    }
+
+
+def _value_types(kg: Build, value) -> set[str]:
+    if isinstance(value, Literal):
+        if value.language:
+            return {"rdf:langString"}
+        return {term(kg.graph, value.datatype or XSD.string)}
+    return {term(kg.graph, t) for t in kg.graph.objects(value, RDF.type)}
+
+
+def _class_detail(kg: Build, ref: str) -> dict:
+    graph = kg.graph
+    cls = resolve(kg, ref)
+    if (cls, RDF.type, OWL.Class) not in graph:
+        raise ReadError(f"'{ref}' is not a class")
+    members = _instances(kg, cls)
+    out_uses, out_values, in_uses, in_from = Counter(), {}, Counter(), {}
+    for node in members:
+        for p, o in graph.predicate_objects(node):
+            if p not in NOT_KEYS:
+                out_uses[p] += 1
+                out_values.setdefault(p, set()).update(_value_types(kg, o))
+        for s, p in graph.subject_predicates(node):
+            if p not in NOT_KEYS:
+                in_uses[p] += 1
+                in_from.setdefault(p, set()).update(term(graph, t) for t in graph.objects(s, RDF.type))
+    info = _class_info(kg, cls)
+    info["subclasses"] = sorted(term(graph, s) for s in graph.subjects(RDFS.subClassOf, cls))
+    return {
+        "class": info,
+        "outgoing": [
+            {"predicate": term(graph, p), "label": label(kg, p) or _local(p), "uses": n, "values": sorted(out_values[p])}
+            for p, n in sorted(out_uses.items(), key=lambda item: str(item[0]))
+        ],
+        "incoming": [
+            {"predicate": term(graph, p), "label": label(kg, p) or _local(p), "uses": n, "from": sorted(in_from[p])}
+            for p, n in sorted(in_uses.items(), key=lambda item: str(item[0]))
+        ],
+        "graph_errors": len(kg.errors),
+    }
+
+
+def schema(kg: Build, root: Path, class_ref: str | None = None) -> dict:
+    """The overview agents load before querying, or one class's detail."""
+    if class_ref:
+        return _class_detail(kg, class_ref)
+    graph = kg.graph
+    declared = {iri: note for iri, note in kg.notes.items() if note.kind == "property"}
+    properties = []
+    for iri, note in declared.items():
+        key = str(prop(note.front, "id") or note.name)
+        objects = list(graph.objects(None, iri))
+        properties.append({
+            "key": key,
+            "iri": term(graph, iri),
+            "label": _text(prop(note.front, "label")) or note.name,
+            "comment": _text(prop(note.front, "comment")),
+            "kind": next((term(graph, k) for k in PROPERTY_KINDS if (iri, RDF.type, k) in graph), None),
+            "domain": sorted(term(graph, d) for d in graph.objects(iri, RDFS.domain)),
+            "range": sorted(term(graph, r) for r in graph.objects(iri, RDFS.range)),
+            "uses": len(objects),
+            "values": _values(objects),
+            "reads": _reads(kg, iri, key),
+        })
+    undeclared = []
+    for predicate in sorted(set(graph.predicates()) - NOT_KEYS - set(declared), key=str):
+        pairs = sorted(graph.subject_objects(predicate), key=lambda so: (str(so[0]), str(so[1])))
+        undeclared.append({
+            "iri": term(graph, predicate),
+            "uses": len(pairs),
+            "values": _values([o for _, o in pairs]),
+            "example": term(graph, pairs[0][0]),
+            "reads": _reads(kg, predicate, _local(predicate)),
+        })
+    return {
+        "prefixes": dict(PREFIXES),
+        "classes": [_class_info(kg, c) for c in _classes(kg)],
+        "properties": sorted(properties, key=lambda item: item["key"].casefold()),
+        "undeclared": undeclared,
+        "reserved": {key: term(graph, iri) for key, iri in RESERVED.items()},
+        "examples": [{"file": e["file"], "question": e["question"]} for e in examples(root)],
         "graph_errors": len(kg.errors),
     }
