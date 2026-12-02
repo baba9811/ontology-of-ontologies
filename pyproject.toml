@@ -7,6 +7,7 @@ dependencies = [
     "pyyaml",
     "rdflib",
     "pyshacl",
+    "mcp>=2.3,<3",
 ]
 
 [dependency-groups]
