@@ -12,7 +12,9 @@ authors:
   - "Xiao"
   - "Ren"
   - "Qi"
-  - "et al."
+  - "Xue"
+  - "Di Panfilo"
+  - "Lanti"
 year: 2025
 doi: 10.24963/ijcai.2025/525
 tags:

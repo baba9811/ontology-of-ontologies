@@ -12,7 +12,7 @@ authors:
   - "Nguyen"
   - "Qiu"
   - "Chen"
-  - "et al."
+  - "Liew"
 year: 2026
 tags:
   - reference

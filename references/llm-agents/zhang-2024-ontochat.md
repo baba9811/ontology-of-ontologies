@@ -12,7 +12,10 @@ authors:
   - "Zhang"
   - "Carriero"
   - "Schreiberhuber"
-  - "et al."
+  - "Tsaneva"
+  - "Sánchez González"
+  - "Kim"
+  - "de Berardinis"
 year: 2024
 tags:
   - reference

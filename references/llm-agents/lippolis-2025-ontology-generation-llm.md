@@ -12,7 +12,11 @@ authors:
   - "Lippolis"
   - "Saeedizade"
   - "Keskisärkkä"
-  - "et al."
+  - "Zuppiroli"
+  - "Ceriani"
+  - "Gangemi"
+  - "Blomqvist"
+  - "Nuzzolese"
 year: 2025
 tags:
   - reference

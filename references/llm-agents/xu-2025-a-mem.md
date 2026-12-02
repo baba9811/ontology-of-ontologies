@@ -12,7 +12,9 @@ authors:
   - "Xu"
   - "Liang"
   - "Mei"
-  - "et al."
+  - "Gao"
+  - "Tan"
+  - "Zhang"
 year: 2025
 doi: 10.52202/085713-0593
 tags:

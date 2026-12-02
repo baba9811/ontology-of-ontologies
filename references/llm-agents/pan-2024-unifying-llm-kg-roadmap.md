@@ -12,7 +12,9 @@ authors:
   - "Pan"
   - "Luo"
   - "Wang"
-  - "et al."
+  - "Chen"
+  - "Wang"
+  - "Wu"
 year: 2024
 doi: 10.1109/TKDE.2024.3352100
 tags:

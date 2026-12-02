@@ -15,7 +15,6 @@ authors:
   - "Bernard"
   - "Łajewska"
   - "Linjordet"
-  - "et al."
 year: 2024
 tags:
   - reference

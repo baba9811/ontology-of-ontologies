@@ -12,7 +12,10 @@ authors:
   - "Brei"
   - "Bühmann"
   - "Frey"
-  - "et al."
+  - "Gerber"
+  - "Meyer"
+  - "Stadler"
+  - "Bulert"
 year: 2025
 tags:
   - reference

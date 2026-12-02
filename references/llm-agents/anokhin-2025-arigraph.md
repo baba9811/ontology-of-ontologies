@@ -12,7 +12,10 @@ authors:
   - "Anokhin"
   - "Semenov"
   - "Sorokin"
-  - "et al."
+  - "Evseev"
+  - "Kravchenko"
+  - "Burtsev"
+  - "Burnaev"
 year: 2025
 doi: 10.24963/ijcai.2025/2
 tags:

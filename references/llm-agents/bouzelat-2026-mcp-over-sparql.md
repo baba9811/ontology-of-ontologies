@@ -12,7 +12,10 @@ authors:
   - "Bouzelat"
   - "Francart"
   - "Dahamna"
-  - "et al."
+  - "Disson"
+  - "Lelong"
+  - "Letord"
+  - "Darmoni"
 year: 2026
 tags:
   - reference

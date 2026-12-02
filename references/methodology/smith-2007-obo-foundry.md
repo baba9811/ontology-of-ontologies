@@ -10,7 +10,23 @@ verified: true
 checked: 2026-12-02
 authors:
   - "Smith"
-  - "et al."
+  - "Ashburner"
+  - "Rosse"
+  - "Bard"
+  - "Bug"
+  - "Ceusters"
+  - "Goldberg"
+  - "Eilbeck"
+  - "Ireland"
+  - "Mungall"
+  - "Leontis"
+  - "Rocca-Serra"
+  - "Ruttenberg"
+  - "Sansone"
+  - "Scheuermann"
+  - "Shah"
+  - "Whetzel"
+  - "Lewis"
 year: 2007
 doi: 10.1038/nbt1346
 tags:

@@ -12,7 +12,8 @@ authors:
   - "Lu"
   - "Wu"
   - "Zhao"
-  - "et al."
+  - "Peng"
+  - "Wang"
 year: 2025
 doi: 10.52202/085713-1887
 tags:
