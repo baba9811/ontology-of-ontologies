@@ -110,6 +110,13 @@ def resolve(kg: Build, ref: str) -> URIRef:
     raise ReadError(f"no match for '{ref}' — call find with part of the name")
 
 
+def _resolve_class(kg: Build, ref: str) -> URIRef:
+    cls = resolve(kg, ref)
+    if (cls, RDF.type, OWL.Class) not in kg.graph:
+        raise ReadError(f"'{ref}' is not a class")
+    return cls
+
+
 def _class_and_subclasses(kg: Build, cls: URIRef) -> set:
     return set(kg.graph.transitive_subjects(RDFS.subClassOf, cls))
 
@@ -119,7 +126,7 @@ def find(kg: Build, text: str, type: str | None = None, limit: int = 10) -> dict
     query = _norm(text)
     if not query:
         raise ReadError("text must not be empty")
-    allowed = _class_and_subclasses(kg, resolve(kg, type)) if type else None
+    allowed = _class_and_subclasses(kg, _resolve_class(kg, type)) if type else None
     scored = []
     for node in _candidates(kg):
         types = set(kg.graph.objects(node, RDF.type))
@@ -166,11 +173,12 @@ def describe(kg: Build, ref: str, limit: int = 50) -> dict:
     incoming = sorted(graph.subject_predicates(node), key=lambda sp: (str(sp[1]), str(sp[0])))
     sources = []
     for source in sorted(graph.objects(node, PROV.wasDerivedFrom), key=str):
-        facts = {
-            term(graph, p): str(o)
-            for p, o in sorted(graph.predicate_objects(source), key=lambda po: str(po[0]))
-            if isinstance(o, Literal) and p not in SHOWN_APART
-        }
+        values: dict[str, list[str]] = {}
+        for p, o in graph.predicate_objects(source):
+            if isinstance(o, Literal) and p not in SHOWN_APART:
+                values.setdefault(term(graph, p), []).append(str(o))
+        # 값 하나면 문자열, 여럿이면 목록 — 저자 여럿인 출처에서 값이 사라지지 않게
+        facts = {p: v[0] if len(v) == 1 else sorted(v) for p, v in sorted(values.items())}
         sources.append({"iri": term(graph, source), "label": label(kg, source), "facts": facts})
     note = kg.notes.get(node)
     comment = graph.value(node, RDFS.comment)
@@ -261,9 +269,7 @@ def _value_types(kg: Build, value) -> set[str]:
 
 def _class_detail(kg: Build, ref: str) -> dict:
     graph = kg.graph
-    cls = resolve(kg, ref)
-    if (cls, RDF.type, OWL.Class) not in graph:
-        raise ReadError(f"'{ref}' is not a class")
+    cls = _resolve_class(kg, ref)
     members = _instances(kg, cls)
     out_uses, out_values, in_uses, in_from = Counter(), {}, Counter(), {}
     for node in members:

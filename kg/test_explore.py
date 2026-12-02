@@ -178,3 +178,18 @@ def test_class_detail_lists_subclasses(rich_vault):
 def test_class_detail_rejects_non_class(kg, rich_vault):
     with pytest.raises(ReadError, match="^'kb:sparql' is not a class$"):
         schema(kg, rich_vault, "kb:sparql")
+
+
+def test_describe_keeps_every_value_of_a_source_fact(rich_vault):
+    write_files(rich_vault, {
+        "ontology/properties/authors.md": '---\ntype: property\nid: authors\ncomment: 저자\niri: "dcterms:creator"\n---\n',
+        "references/src.md": '---\ntype: "[[Reference]]"\nid: src\ntitle: "Source Title"\nauthors: ["A", "B", "C"]\n---\n',
+    })
+    facts = describe(validate(rich_vault), "kb:sparql")["sources"][0]["facts"]
+    assert facts["dcterms:creator"] == ["A", "B", "C"]
+    assert facts["dcterms:title"] == "Source Title"
+
+
+def test_find_type_must_be_a_class(kg):
+    with pytest.raises(ReadError, match="^'kb:sparql' is not a class$"):
+        find(kg, "sparql", type="kb:sparql")

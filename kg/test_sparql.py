@@ -1,6 +1,5 @@
-import urllib.request
-
 import pytest
+import rdflib.plugins.sparql.evaluate
 from rdflib import Graph
 
 from kg.shapes import validate
@@ -69,7 +68,8 @@ def test_update_rejected(make_vault, text):
     ],
 )
 def test_remote_and_dataset_rejected(make_vault, monkeypatch, text):
-    monkeypatch.setattr(urllib.request, "urlopen", lambda *a, **k: pytest.fail("network access"))
+    # rdflib 이 evaluate 모듈에 import 한 urlopen 을 바꿔야 실제 SERVICE 요청이 걸림
+    monkeypatch.setattr(rdflib.plugins.sparql.evaluate, "urlopen", lambda *a, **k: pytest.fail("network access"))
     with pytest.raises(ReadError, match="^local-only:"):
         run_query(graph(make_vault()), text)
 
@@ -119,3 +119,8 @@ def test_check_examples_flags_each_failure(make_vault):
 def test_check_examples_passes_good_one(make_vault):
     root = make_vault(**{"ontology/queries/q.rq": GOOD_EXAMPLE})
     assert check_examples(graph(root), root) == []
+
+
+def test_evaluation_error_is_read_error(make_vault):
+    with pytest.raises(ReadError, match="^SPARQL evaluation error:"):
+        run_query(graph(make_vault()), "SELECT (EXISTS { ?s ?p ?o } AS ?e) WHERE { }")

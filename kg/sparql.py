@@ -70,7 +70,16 @@ def prepare(text: str) -> Query:
 def run_query(graph: Graph, text: str, limit: int = 100) -> dict:
     if limit < 1:
         raise ReadError("limit must be at least 1")
-    result = graph.query(prepare(text))
+    prepared = prepare(text)
+    try:
+        return _evaluate(graph, prepared, limit)
+    except Exception as exc:  # 문법은 맞아도 rdflib 이 실행 못 하는 질의 — 결과 순회 중에 터짐
+        message = str(exc).splitlines()[0] if str(exc) else type(exc).__name__
+        raise ReadError(f"SPARQL evaluation error: {message}") from None
+
+
+def _evaluate(graph: Graph, prepared: Query, limit: int) -> dict:
+    result = graph.query(prepared)
     if result.type == "ASK":
         return {"type": "ASK", "answer": bool(result.askAnswer)}
     if result.type == "SELECT":

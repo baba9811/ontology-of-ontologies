@@ -135,3 +135,10 @@ def test_schema_cli(tmp_path, capsys):
     assert "classes" in json.loads(capsys.readouterr().out)
     assert main(["schema", "Standard"], root=root) == 0
     assert yaml.safe_load(capsys.readouterr().out)["class"]["iri"] == "kb:Standard"
+
+
+def test_query_evaluation_error_has_no_traceback(tmp_path, capsys):
+    assert main(["query", "SELECT (EXISTS { ?s ?p ?o } AS ?e) WHERE { }"], root=vault(tmp_path)) == 1
+    err = capsys.readouterr().err
+    assert err.startswith("SPARQL evaluation error:")
+    assert "Traceback" not in err
