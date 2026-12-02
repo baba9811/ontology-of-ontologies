@@ -19,8 +19,6 @@ tags:
   - ontology-engineering
 subject:
   - "[[kg-construction]]"
-uses:
-  - "[[large-language-model]]"
 ---
 
 LLM 과 KG 결합을 KG 강화 LLM·LLM 보강 KG·상호 시너지 3개 틀로 정리한 로드맵(IEEE TKDE 2024).

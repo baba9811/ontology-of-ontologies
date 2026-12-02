@@ -6,9 +6,7 @@ aliases:
   - "Linked Data principles"
 uses:
   - "[[rdf]]"
-  - "[[rdf-schema]]"
   - "[[sparql]]"
-  - "[[turtle]]"
 sources:
   - "[[berners-lee-linked-data-design-issues]]"
 ---

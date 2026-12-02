@@ -18,7 +18,7 @@ tags:
   - ontology-engineering
 subject:
   - "[[ontology-engineering]]"
-  - "[[ontology-generation]]"
+  - "[[ontology-evaluation]]"
 uses:
   - "[[competency-question]]"
   - "[[large-language-model]]"
