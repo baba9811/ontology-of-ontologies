@@ -3,6 +3,12 @@ config:
   MD041: false # Obsidian shows the file name as the title; a first-line H1 is optional
   MD025:
     front_matter_title: "" # a `title` property is metadata, not a second H1
+  # Obsidian defaults that are valid Obsidian Markdown
+  MD007: false # nested lists indented with tabs
+  MD010: false # tab indentation
+  MD018: false # inline `#tag` at line start is a tag, not a heading
+  MD028: false # a blank line separates two adjacent callouts
+  MD047: false # Obsidian does not add a trailing newline
 ignores:
   - "docs/superpowers/**"
   - ".superpowers/**"

@@ -68,7 +68,7 @@ Add a top-level folder only for a new kind of material, never as a bucket (`misc
 
 ## Checks
 
-One-time setup:
+One-time setup (also needs Node/`npx` on PATH; the first markdownlint run downloads it):
 
 ```bash
 brew install lychee
@@ -78,15 +78,17 @@ pre-commit install
 
 | Command | What it does |
 | --- | --- |
-| `pre-commit run --all-files` | Everything that runs on commit: markdownlint-cli2, lychee offline (internal links), reference properties, Turtle + SHACL, gitleaks, `lint/` tests. |
+| `pre-commit run --all-files` | Everything that runs on commit: markdownlint-cli2, lychee offline over every tracked note, reference properties, Turtle + SHACL, `lint/` tests. gitleaks runs too but only scans staged changes. |
 | `pre-commit run lychee-external --hook-stage manual --all-files` | External link rot. Manual only — publishers answer bots with 403/429, which are accepted. |
+| `gitleaks dir .` | Whole-tree secret scan; needs `brew install gitleaks` (the commit hook only sees staged changes). |
 | `uv run pytest lint -q` | Tests for the check code. |
 
 ## Privacy
 
-Never commit personal data or secrets: real people's names, contact details, IDs, account
-numbers, API keys, passwords, tokens. Use placeholders (`ex:PersonA`). gitleaks only catches
-key-shaped secrets — names and contacts are the author's responsibility.
+Never commit personal data or secrets: names of private individuals, contact details, IDs,
+account numbers, API keys, passwords, tokens. Use placeholders (`ex:PersonA`) when modelling
+people. Published authors cited in reference notes (`authors`, file names) are fine. gitleaks
+only catches key-shaped secrets — names and contacts are the author's responsibility.
 
 ## Commits
 

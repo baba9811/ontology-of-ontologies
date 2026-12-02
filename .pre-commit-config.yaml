@@ -2,11 +2,6 @@ repos:
   - repo: https://github.com/lycheeverse/lychee
     rev: lychee-v0.24.2
     hooks:
-      # internal (relative) links only — blocks the commit
-      - id: lychee-system
-        name: lychee (internal links)
-        args: [--offline, --no-progress]
-        types: [markdown]
       # external link rot — manual only: publishers answer bots with 403/429
       - id: lychee-system
         alias: lychee-external
@@ -22,6 +17,13 @@ repos:
 
   - repo: local
     hooks:
+      # every tracked note, not just staged ones — a moved or deleted target breaks links in unstaged notes
+      - id: lychee-internal
+        name: lychee (internal links)
+        entry: bash -c 'git ls-files -z -- "*.md" | xargs -0 -r lychee --offline --no-progress'
+        language: system
+        pass_filenames: false
+        always_run: true
       # npx instead of the upstream node hook — npm 11 refuses pre-commit's git+file install (EALLOWGIT)
       - id: markdownlint-cli2
         name: markdownlint-cli2
