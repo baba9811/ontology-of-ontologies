@@ -5,25 +5,11 @@ import re
 import sys
 from pathlib import Path
 
-import yaml
+from kg.notes import read_front_matter
 
 TIERS = {"primary", "peer-reviewed", "authoritative-doc", "secondary"}
 REQUIRED = ("type", "title", "url", "tier", "verified", "checked")
 ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
-
-
-def _front_matter(text: str) -> dict | str:
-    """Return the parsed front matter, or an error message."""
-    if not text.startswith("---\n"):
-        return "no YAML front matter"
-    end = text.find("\n---", 4)
-    if end == -1:
-        return "front matter is not closed with ---"
-    try:
-        data = yaml.safe_load(text[4:end])
-    except yaml.YAMLError as exc:
-        return f"invalid YAML front matter: {exc}".replace("\n", " ")
-    return data if isinstance(data, dict) else "front matter is not a mapping"
 
 
 def _valid_date(value) -> bool:
@@ -39,7 +25,7 @@ def _valid_date(value) -> bool:
 
 
 def check_note(path: Path) -> list[str]:
-    props = _front_matter(Path(path).read_text(encoding="utf-8"))
+    props = read_front_matter(Path(path).read_text(encoding="utf-8"))
     if isinstance(props, str):
         return [f"{path}: {props}"]
 
