@@ -338,3 +338,67 @@ def schema(kg: Build, root: Path, class_ref: str | None = None) -> dict:
         "examples": [{"file": e["file"], "question": e["question"]} for e in examples(root)],
         "graph_errors": len(kg.errors),
     }
+
+
+# 그림에 그리는 관계 — 예약·스키마 술어는 빼고 sources(prov:wasDerivedFrom)만 남김
+NOT_DRAWN = NOT_KEYS - {PROV.wasDerivedFrom}
+KEY_OF_RESERVED = {iri: key for key, iri in RESERVED.items()}
+
+
+def _arc_key(kg: Build, predicate: URIRef) -> str:
+    """The key a note writes for this predicate: reserved key, property note id, or local name."""
+    if predicate in KEY_OF_RESERVED:
+        return KEY_OF_RESERVED[predicate]
+    note = kg.notes.get(predicate)
+    if note is not None and note.kind == "property":
+        return str(prop(note.front, "id") or note.name)
+    return _local(predicate)
+
+
+def _arcs(kg: Build) -> set:
+    return {
+        (s, p, o)
+        for s, p, o in kg.graph
+        if isinstance(s, URIRef) and isinstance(o, URIRef) and p not in NOT_DRAWN
+    }
+
+
+def _node_text(kg: Build, node: URIRef) -> str:
+    types = sorted(label(kg, t) or _local(t) for t in kg.graph.objects(node, RDF.type))
+    name = label(kg, node) or _local(node)
+    text = f"{name} ({', '.join(types)})" if types else name
+    return text.replace('"', "#quot;")
+
+
+def graph(kg: Build, ref: str | None = None, depth: int = 1, limit: int = 60) -> dict:
+    """Mermaid flowchart of relation arcs, labelled with the key a note writes (RDF 1.1 Concepts §1.1)."""
+    _check_limit(limit)
+    if depth < 1:
+        raise ReadError("depth must be at least 1")
+    arcs = _arcs(kg)
+    start = resolve(kg, ref) if ref else None
+    if start is not None:
+        seen, frontier, chosen = {start}, {start}, set()
+        for _ in range(depth):
+            touching = {a for a in arcs if a[0] in frontier or a[2] in frontier}
+            chosen |= touching
+            frontier = {n for s, _, o in touching for n in (s, o)} - seen
+            seen |= frontier
+        arcs = chosen
+    ordered = sorted(arcs, key=lambda a: (str(a[0]), str(a[1]), str(a[2])))
+    shown = ordered[:limit]
+    ids: dict[URIRef, str] = {}
+    for node in ([start] if start is not None else []) + [n for s, _, o in shown for n in (s, o)]:
+        ids.setdefault(node, f"n{len(ids)}")
+    lines = ["flowchart LR"]
+    lines += [f'    {ids[node]}["{_node_text(kg, node)}"]' for node in ids]
+    lines += [f"    {ids[s]} -->|{_arc_key(kg, p)}| {ids[o]}" for s, p, o in shown]
+    if len(ordered) > limit:
+        lines.append(f"    %% truncated: shown {limit} of {len(ordered)} arcs")
+    return {
+        "mermaid": "\n".join(lines) + "\n",
+        "nodes": len(ids),
+        "edges": len(shown),
+        "truncated": len(ordered) > limit,
+        "graph_errors": len(kg.errors),
+    }

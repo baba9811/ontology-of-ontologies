@@ -1,4 +1,4 @@
-"""Knowledge graph CLI. Usage: python -m kg {check,report,export,query,schema,find,describe,examples} --help"""
+"""Knowledge graph CLI. Usage: python -m kg {check,report,export,query,schema,find,describe,graph,examples} --help"""
 
 import argparse
 import json
@@ -7,7 +7,7 @@ from pathlib import Path
 
 import yaml
 
-from kg.explore import describe, find, schema
+from kg.explore import describe, find, graph, schema
 from kg.shapes import validate
 from kg.sparql import ReadError, check_examples, examples, run_query
 
@@ -64,6 +64,10 @@ def main(argv: list[str] | None = None, root: Path = Path(".")) -> int:
     detail = commands.add_parser("describe", parents=[as_json], help="facts, labels and sources of one node")
     detail.add_argument("ref", help="CURIE, full IRI or exact name")
     detail.add_argument("--limit", type=int, default=50, help="maximum facts per direction")
+    drawing = commands.add_parser("graph", parents=[as_json], help="Mermaid diagram of relations, arcs named by key")
+    drawing.add_argument("ref", nargs="?", help="draw this node's neighbourhood; omit for every relation")
+    drawing.add_argument("--depth", type=int, default=1, help="hops from REF, both directions")
+    drawing.add_argument("--limit", type=int, default=60, help="maximum arcs")
     args = parser.parse_args(argv)
 
     result = validate(Path(root))
@@ -95,13 +99,18 @@ def main(argv: list[str] | None = None, root: Path = Path(".")) -> int:
         "examples": lambda: examples(Path(root)),
         "find": lambda: find(result, args.text, args.type, args.limit),
         "describe": lambda: describe(result, args.ref, args.limit),
+        "graph": lambda: graph(result, args.ref, args.depth, args.limit),
     }
     if args.command in reads:
         try:
-            _emit(reads[args.command](), args.json)
+            answer = reads[args.command]()
         except ReadError as exc:
             print(exc, file=sys.stderr)
             return 1
+        if args.command == "graph" and not args.json:
+            sys.stdout.write(answer["mermaid"])  # 그림은 Mermaid 원문 그대로 — 코드 블록에 바로 붙임
+        else:
+            _emit(answer, args.json)
         return 0
 
     if result.errors:

@@ -16,7 +16,7 @@ mcp = MCPServer(
     "kyubum-kg",
     instructions=(
         "Answer only from these tools' results and cite the sources describe returns. "
-        "Order: schema → find → describe → query."
+        "Order: schema → find → describe → query; graph draws relations as a Mermaid diagram."
     ),
 )
 
@@ -57,6 +57,12 @@ def query(sparql: str, limit: int = 100) -> dict[str, Any]:
     """Read-only, local-only SPARQL SELECT/ASK/CONSTRUCT. Prefixes kb rdf rdfs owl xsd skos dcterms prov schema need no PREFIX. Project ?x and its rdfs:label. On no rows, recheck schema/find instead of retrying."""
     kg = validate(_root())
     return _read(lambda: {**run_query(kg.graph, sparql, limit), "graph_errors": len(kg.errors)})
+
+
+@mcp.tool()
+def graph(ref: str | None = None, depth: int = 1, limit: int = 60) -> dict[str, Any]:
+    """Mermaid flowchart of relations, arcs named by the note key (publishedBy, sources). Pass ref for one node's neighbourhood within depth hops; omit it for every relation."""
+    return _read(lambda: explore.graph(validate(_root()), ref, depth, limit))
 
 
 @mcp.tool()

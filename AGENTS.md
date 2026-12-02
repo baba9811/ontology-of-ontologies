@@ -131,6 +131,7 @@ lets agents run `base:query`, `unresolved` and `eval` against the open vault.
 | `uv run python -m kg schema [CLASS]` | Schema overview for agents (classes, properties with reading direction, undeclared keys, example questions), or one class's detail. |
 | `uv run python -m kg find TEXT` | Nodes by label, alias, id or file name; `--type CLASS` filters. |
 | `uv run python -m kg describe REF` | One node's facts in both directions, with labels and its sources. |
+| `uv run python -m kg graph [REF]` | Mermaid diagram of relations, arcs named by note key (`publishedBy`, `sources`); `--depth N` around REF, or every relation. |
 | `uv run python -m kg query QUERY_OR_FILE` | Read-only, local-only SPARQL (no Update, `SERVICE`, `FROM`, `GRAPH`); known prefixes need no `PREFIX`. |
 | `uv run python -m kg examples` | Example questions in `ontology/queries/`. Each `.rq` starts with `# question:` and must return rows — `kg check` and the commit hook run them. |
 | `uv run pytest lint kg -q` | Tests for the check, converter and read code. |

@@ -142,3 +142,11 @@ def test_query_evaluation_error_has_no_traceback(tmp_path, capsys):
     err = capsys.readouterr().err
     assert err.startswith("SPARQL evaluation error:")
     assert "Traceback" not in err
+
+
+def test_graph_cli(tmp_path, capsys):
+    root = vault(tmp_path)
+    assert main(["graph", "개념"], root=root) == 0
+    assert capsys.readouterr().out.startswith("flowchart LR")
+    assert main(["graph", "--json"], root=root) == 0
+    assert "mermaid" in json.loads(capsys.readouterr().out)

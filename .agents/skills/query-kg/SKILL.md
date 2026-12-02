@@ -20,6 +20,7 @@ the CLI from the vault root:
 | `describe(ref)` | `uv run python -m kg describe REF` |
 | `query(sparql)` | `uv run python -m kg query 'SPARQL'` |
 | `examples` | `uv run python -m kg examples` |
+| `graph(ref, depth)` | `uv run python -m kg graph [REF] [--depth N]` |
 
 Add `--json` to any CLI read for machine-readable output.
 
@@ -32,6 +33,8 @@ Add `--json` to any CLI read for machine-readable output.
 4. `describe` each one. It often answers the question with no SPARQL at all.
 5. `query` only for counts, joins or filters across many nodes. Adapt an `examples` query
    when one fits.
+6. `graph` when the owner wants to see relations: it returns a Mermaid diagram whose arcs
+   carry the note keys. Pass it on inside a ```` ```mermaid ```` block.
 
 ## Rules
 

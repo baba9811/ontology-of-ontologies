@@ -3,7 +3,7 @@ import unicodedata
 import pytest
 
 from kg.conftest import write_files
-from kg.explore import describe, find, schema
+from kg.explore import describe, find, graph, schema
 from kg.shapes import validate
 from kg.sparql import ReadError
 
@@ -193,3 +193,50 @@ def test_describe_keeps_every_value_of_a_source_fact(rich_vault):
 def test_find_type_must_be_a_class(kg):
     with pytest.raises(ReadError, match="^'kb:sparql' is not a class$"):
         find(kg, "sparql", type="kb:sparql")
+
+
+def test_graph_neighbourhood_labels_arcs(kg):
+    text = graph(kg, "sparql")["mermaid"]
+    assert text.startswith("flowchart LR\n")
+    assert '    n0["SPARQL (Standard)"]' in text
+    assert "    n0 -->|publishedBy| " in text
+    assert "|buildsOn|" in text and "|sources|" in text
+    assert "W3C (Organization)" in text
+    assert "rdf:type" not in text and "|type|" not in text and "Source Title" not in text
+
+
+def test_graph_depth_two_reaches_further(kg):
+    assert "개념" not in graph(kg, "w3c")["mermaid"]
+    assert "개념" in graph(kg, "w3c", depth=2)["mermaid"]
+
+
+def test_graph_limit_truncates(kg):
+    result = graph(kg, "sparql", limit=1)
+    assert (result["edges"], result["truncated"]) == (1, True)
+    assert "    %% truncated: shown 1 of " in result["mermaid"]
+
+
+def test_graph_whole(kg):
+    result = graph(kg)
+    # publishedBy 1 · buildsOn 1 · sources 3 (sparql·w3c·개념 → src)
+    assert (result["edges"], result["truncated"]) == (5, False)
+    assert "|publishedBy|" in result["mermaid"]
+
+
+def test_graph_isolated_node(rich_vault):
+    write_files(rich_vault, {"entities/lone.md": '---\ntype: "[[Standard]]"\nid: lone\nnote: "only a literal"\n---\n'})
+    result = graph(validate(rich_vault), "lone")
+    assert (result["nodes"], result["edges"]) == (1, 0)
+    assert '    n0["lone (Standard)"]' in result["mermaid"]
+
+
+def test_graph_escapes_quotes(rich_vault):
+    write_files(rich_vault, {"entities/q.md": '---\ntype: "[[Standard]]"\nid: q\nlabel: \'Say "hi" 안녕\'\n---\n'})
+    assert 'Say #quot;hi#quot; 안녕' in graph(validate(rich_vault), "q")["mermaid"]
+
+
+def test_graph_bad_input(kg):
+    with pytest.raises(ReadError, match="^depth must be at least 1$"):
+        graph(kg, "sparql", depth=0)
+    with pytest.raises(ReadError, match="^no match for"):
+        graph(kg, "zzz")

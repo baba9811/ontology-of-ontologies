@@ -16,10 +16,10 @@ def vault_root(rich_vault, monkeypatch):
     monkeypatch.setenv("KG_ROOT", str(rich_vault))
 
 
-async def test_lists_five_tools():
+async def test_lists_six_tools():
     async with Client(mcp) as client:
         tools = await client.list_tools()
-    assert {tool.name for tool in tools.tools} == {"schema", "find", "describe", "query", "examples"}
+    assert {tool.name for tool in tools.tools} == {"schema", "find", "describe", "query", "examples", "graph"}
 
 
 async def test_tools_return_structured_content():
@@ -34,6 +34,8 @@ async def test_tools_return_structured_content():
         assert answer.structured_content["answer"] is True
         listing = await client.call_tool("examples", {})
         assert listing.structured_content["examples"][0]["question"] == "표준은?"
+        drawn = await client.call_tool("graph", {"ref": "sparql"})
+        assert drawn.structured_content["mermaid"].startswith("flowchart LR")
 
 
 async def test_errors_are_tool_errors():
