@@ -61,7 +61,7 @@ def query(sparql: str, limit: int = 100) -> dict[str, Any]:
 
 @mcp.tool()
 def graph(ref: str | None = None, depth: int = 1, limit: int = 60) -> dict[str, Any]:
-    """Mermaid flowchart of relations, arcs named by the note key (publishedBy, sources). Pass ref for one node's neighbourhood within depth hops; omit it for every relation."""
+    """Mermaid flowchart of relations, arcs named by the note key (publishedBy, sources). Pass ref for one node's neighbourhood within depth hops; omit it for every relation. At most 500 arcs (Mermaid's edge cap)."""
     return _read(lambda: explore.graph(validate(_root()), ref, depth, limit))
 
 

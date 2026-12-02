@@ -340,15 +340,11 @@ def schema(kg: Build, root: Path, class_ref: str | None = None) -> dict:
     }
 
 
+# 그림에 그리는 관계 — 예약·스키마 술어는 빼고 sources(prov:wasDerivedFrom)만 남김
+# 손으로 쓴 Turtle 의 클래스·속성 공리(IRI 양끝)도 제외 · owl:sameAs 같은 인스턴스 관계는 그림
+NOT_DRAWN = (NOT_KEYS - {PROV.wasDerivedFrom}) | {OWL.disjointWith, OWL.complementOf, OWL.propertyDisjointWith}
 KEY_OF_RESERVED = {iri: key for key, iri in RESERVED.items()}
-# 용어 정의 어휘 — 사물 사이 관계가 아니라 그림에서 제외 (손으로 쓴 Turtle 의 owl:disjointWith 등)
-SCHEMA_VOCAB = (str(RDF), str(RDFS), str(OWL))
 MERMAID_MAX_EDGES = 500  # Mermaid 기본 maxEdges — 초과 시 렌더 실패
-
-
-def _property_note(kg: Build, predicate: URIRef):
-    note = kg.notes.get(predicate)
-    return note if note is not None and note.kind == "property" else None
 
 
 def _name(node: URIRef) -> str:
@@ -359,23 +355,17 @@ def _arc_key(kg: Build, predicate: URIRef) -> str:
     """The key a note writes for this predicate: reserved key, property note id, or local name."""
     if predicate in KEY_OF_RESERVED:
         return KEY_OF_RESERVED[predicate]
-    if note := _property_note(kg, predicate):
+    note = kg.notes.get(predicate)
+    if note is not None and note.kind == "property":
         return str(prop(note.front, "id") or note.name)
     return _name(predicate)
-
-
-def _drawn(kg: Build, predicate: URIRef) -> bool:
-    """A note key: sources, a property note (even one reusing an outside IRI), or any non-schema term."""
-    if predicate in KEY_OF_RESERVED:
-        return predicate == PROV.wasDerivedFrom
-    return _property_note(kg, predicate) is not None or not str(predicate).startswith(SCHEMA_VOCAB)
 
 
 def _arcs(kg: Build) -> set:
     return {
         (s, p, o)
         for s, p, o in kg.graph
-        if isinstance(s, URIRef) and isinstance(o, URIRef) and _drawn(kg, p)
+        if isinstance(s, URIRef) and isinstance(o, URIRef) and p not in NOT_DRAWN
     }
 
 
@@ -402,8 +392,7 @@ def _by_iri(arcs) -> list:
 def graph(kg: Build, ref: str | None = None, depth: int = 1, limit: int = 60) -> dict:
     """Mermaid flowchart of relation arcs, labelled with the key a note writes (RDF 1.1 Concepts §1.1)."""
     _check_limit(limit)
-    if limit > MERMAID_MAX_EDGES:
-        raise ReadError(f"limit must be at most {MERMAID_MAX_EDGES} — Mermaid draws no more edges by default")
+    limit = min(limit, MERMAID_MAX_EDGES)
     if depth < 1:
         raise ReadError("depth must be at least 1")
     arcs = _arcs(kg)

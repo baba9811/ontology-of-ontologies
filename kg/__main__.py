@@ -67,7 +67,7 @@ def main(argv: list[str] | None = None, root: Path = Path(".")) -> int:
     drawing = commands.add_parser("graph", parents=[as_json], help="Mermaid diagram of relations, arcs named by key")
     drawing.add_argument("ref", nargs="?", help="draw this node's neighbourhood; omit for every relation")
     drawing.add_argument("--depth", type=int, default=1, help="hops from REF, both directions")
-    drawing.add_argument("--limit", type=int, default=60, help="maximum arcs")
+    drawing.add_argument("--limit", type=int, default=60, help="maximum arcs, at most 500")
     args = parser.parse_args(argv)
 
     result = validate(Path(root))

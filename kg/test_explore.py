@@ -275,14 +275,18 @@ TTL_PREFIXES = (
 )
 
 
-def test_graph_skips_schema_vocabulary_but_not_reused_properties(rich_vault):
+def test_graph_skips_schema_axioms_keeps_instance_links(rich_vault):
     write_files(rich_vault, {
-        "ontology/extra.ttl": TTL_PREFIXES + "kb:Standard owl:disjointWith kb:Organization .\n",
+        "ontology/extra.ttl": TTL_PREFIXES + (
+            "kb:Standard owl:disjointWith kb:Organization .\n"
+            "kb:w3c owl:sameAs <https://example.org/w3c> .\n"
+        ),
         "ontology/properties/seeAlso.md": '---\ntype: property\nid: seeAlso\ncomment: 관련\niri: "rdfs:seeAlso"\n---\n',
         "entities/a.md": '---\ntype: "[[Standard]]"\nid: a\nseeAlso: "[[w3c]]"\n---\n',
     })
     text = graph(validate(rich_vault))["mermaid"]
     assert "disjointWith" not in text
+    assert '|"sameAs"|' in text
     assert '|"seeAlso"|' in text
 
 
@@ -301,5 +305,11 @@ def test_graph_falls_back_to_full_iri_for_empty_local_names(rich_vault):
 
 
 def test_graph_limit_is_capped_at_mermaid_max_edges(rich_vault):
-    with pytest.raises(ReadError, match="limit must be at most 500"):
-        graph(validate(rich_vault), limit=501)
+    small = graph(validate(rich_vault), limit=1000)
+    assert small["truncated"] is False
+    links = "".join(f"kb:hub kb:rel kb:o{i} .\n" for i in range(501))
+    write_files(rich_vault, {"ontology/extra.ttl": TTL_PREFIXES + links})
+    big = graph(validate(rich_vault), "kb:hub", limit=1000)
+    assert big["edges"] == 500
+    assert big["truncated"] is True
+    assert "%% truncated: shown 500 of 501 arcs" in big["mermaid"]
