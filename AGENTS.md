@@ -2,19 +2,20 @@
 
 Personal Obsidian vault for ontology work. It holds two kinds of material:
 
-- **Notes** — Markdown study and concept notes, written and read in Obsidian.
+- **Notes** — Markdown study and concept notes, in Obsidian's format.
 - **A knowledge graph** — class, property and entity notes whose front matter `kg/` converts
   to RDF, plus optional hand-written Turtle. The schema is open: new keys and types may
   appear as material is added, and declaring them is optional.
 
-The owner writes in Obsidian; agents edit the files directly. Both must follow the rules below.
+Agents read, query and maintain everything here. The owner works only through an agent — never
+hand the owner a manual check (open Obsidian, look at a graph). Obsidian is an optional viewer.
 
 ## Layout
 
 | Path | Contents |
 | --- | --- |
 | `notes/` | Study and concept notes. Obsidian's default folder for new notes. |
-| `references/<group>/` | One note per trusted source. Groups: `standards`, `methodology`, `personal-knowledge-graphs`, `tooling`. |
+| `references/<group>/` | One note per trusted source. Groups: `standards`, `methodology`, `personal-knowledge-graphs`, `llm-agents`, `tooling`. |
 | `references/references.base` | Obsidian Bases table over every reference note. |
 | `entities/` | Entity notes, one thing per note, and `entities.base`. |
 | `ontology/` | Schema notes in `classes/` and `properties/`, SPARQL examples in `queries/`, SHACL shapes in `shapes/`, hand-written Turtle modules, `schema.base`. |
@@ -116,8 +117,7 @@ uv tool install pre-commit
 pre-commit install
 ```
 
-Optional: the Extended Graph community plugin labels and colors graph edges by property key
-(the owner installs it). Obsidian's CLI, `/Applications/Obsidian.app/Contents/MacOS/obsidian-cli`,
+Optional: Obsidian's CLI, `/Applications/Obsidian.app/Contents/MacOS/obsidian-cli`,
 lets agents run `base:query`, `unresolved` and `eval` against the open vault.
 
 | Command | What it does |

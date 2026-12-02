@@ -1,0 +1,24 @@
+---
+type: "[[Reference]]"
+id: zhang-2024-ontochat
+title: "OntoChat: a Framework for Conversational Ontology Engineering using Language Models"
+url: https://arxiv.org/abs/2403.05921
+tier: secondary
+verified: true
+checked: 2026-12-02
+authors:
+  - "Zhang"
+  - "Carriero"
+  - "Schreiberhuber"
+  - "et al."
+year: 2024
+tags:
+  - reference
+  - llm-agents
+  - ontology-engineering
+---
+
+사용자 스토리·CQ 추출과 초기 온톨로지 테스트를 대화형 에이전트로 지원하는 프레임워크(ESWC 2024 LLM for Knowledge Engineering 특별 트랙).
+Music Meta Ontology 재현으로 구성요소별 예비 사용자 지표 수집, 정량 결과는 초록에 없음.
+
+[원문](https://arxiv.org/abs/2403.05921) — arXiv 프리프린트.
