@@ -1,5 +1,6 @@
 ---
-type: reference
+type: "[[Reference]]"
+id: linkml
 title: "LinkML Documentation"
 url: https://linkml.io/linkml/
 tier: authoritative-doc

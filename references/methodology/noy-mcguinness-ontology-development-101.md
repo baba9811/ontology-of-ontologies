@@ -1,5 +1,6 @@
 ---
-type: reference
+type: "[[Reference]]"
+id: noy-mcguinness-ontology-development-101
 title: "Ontology Development 101: A Guide to Creating Your First Ontology"
 url: https://protege.stanford.edu/publications/ontology_development/ontology101.pdf
 tier: primary

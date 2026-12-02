@@ -1,5 +1,6 @@
 ---
-type: reference
+type: "[[Reference]]"
+id: protege
 title: "Protégé"
 url: https://protege.stanford.edu/
 tier: authoritative-doc

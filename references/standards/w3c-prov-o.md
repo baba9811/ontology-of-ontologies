@@ -1,5 +1,6 @@
 ---
-type: reference
+type: "[[Reference]]"
+id: w3c-prov-o
 title: "PROV-O: The PROV Ontology"
 url: https://www.w3.org/TR/prov-o/
 tier: primary

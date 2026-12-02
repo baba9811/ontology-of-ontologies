@@ -3,7 +3,7 @@ from pathlib import Path
 from lint.references import check_note, main
 
 VALID = """---
-type: reference
+type: "[[Reference]]"
 title: OWL 2 Primer
 url: https://www.w3.org/TR/owl2-primer/
 tier: primary
@@ -43,7 +43,7 @@ def test_url_must_be_http(tmp_path):
 
 
 def test_type_must_be_reference(tmp_path):
-    errors = check_note(write(tmp_path, VALID.replace("type: reference", "type: note")))
+    errors = check_note(write(tmp_path, VALID.replace('type: "[[Reference]]"', "type: reference")))
     assert len(errors) == 1
     assert "type" in errors[0]
 

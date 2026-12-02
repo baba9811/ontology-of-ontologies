@@ -33,8 +33,8 @@ def check_note(path: Path) -> list[str]:
     if errors:
         return errors
 
-    if props["type"] != "reference":
-        errors.append(f"{path}: type must be 'reference', got {props['type']!r}")
+    if props["type"] != "[[Reference]]":
+        errors.append(f"{path}: type must be '[[Reference]]', got {props['type']!r}")
     if not str(props["url"]).startswith(("http://", "https://")):
         errors.append(f"{path}: url must start with http:// or https://")
     if props["tier"] not in TIERS:

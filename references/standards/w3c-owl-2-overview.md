@@ -1,5 +1,6 @@
 ---
-type: reference
+type: "[[Reference]]"
+id: w3c-owl-2-overview
 title: "OWL 2 Web Ontology Language Document Overview (Second Edition)"
 url: https://www.w3.org/TR/owl2-overview/
 tier: primary

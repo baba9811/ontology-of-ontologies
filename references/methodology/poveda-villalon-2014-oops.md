@@ -1,5 +1,6 @@
 ---
-type: reference
+type: "[[Reference]]"
+id: poveda-villalon-2014-oops
 title: "OOPS! (OntOlogy Pitfall Scanner!): An On-line Tool for Ontology Evaluation"
 url: https://doi.org/10.4018/ijswis.2014040102
 tier: peer-reviewed

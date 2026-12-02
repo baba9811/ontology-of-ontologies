@@ -16,7 +16,7 @@ The owner writes in Obsidian; agents edit the files directly. Both must follow t
 | `references/<group>/` | One note per trusted source. Groups: `standards`, `methodology`, `personal-knowledge-graphs`, `tooling`. |
 | `references/references.base` | Obsidian Bases table over every reference note. |
 | `ontology/` | Turtle modules. SHACL shapes go in `ontology/shapes/`. |
-| `templates/` | Obsidian templates (`reference.md`). |
+| `templates/` | Obsidian templates (`reference-note.md`). |
 | `lint/` | Commit-time check code and its tests (Python, run with `uv`). |
 | `.obsidian/` | Shared vault settings. Per-device `workspace*.json` is git-ignored. |
 
@@ -36,12 +36,12 @@ Add a top-level folder only for a new kind of material, never as a bucket (`misc
 
 ## References
 
-- One source per note, created from `templates/reference.md`, filed under its group.
+- One source per note, created from `templates/reference-note.md`, filed under its group.
 - Required properties (enforced by `lint/references.py`):
 
   | Property | Value |
   | --- | --- |
-  | `type` | `reference` |
+  | `type` | `"[[Reference]]"` (a link to the `Reference` class note) |
   | `title` | Title as the source states it |
   | `url` | `http(s)://` URL of the source — DOI URL for papers, or an author/institutional open copy when the DOI resolver blocks automated access (keep the DOI in `doi`) |
   | `tier` | `primary` · `peer-reviewed` · `authoritative-doc` · `secondary` |

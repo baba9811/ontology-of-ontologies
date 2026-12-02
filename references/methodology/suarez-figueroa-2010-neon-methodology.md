@@ -1,5 +1,6 @@
 ---
-type: reference
+type: "[[Reference]]"
+id: suarez-figueroa-2010-neon-methodology
 title: "NeOn Methodology for Building Ontology Networks"
 url: https://doi.org/10.20868/upm.thesis.3879
 tier: primary

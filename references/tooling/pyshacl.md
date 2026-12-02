@@ -1,5 +1,6 @@
 ---
-type: reference
+type: "[[Reference]]"
+id: pyshacl
 title: "pySHACL"
 url: https://github.com/RDFLib/pySHACL
 tier: authoritative-doc

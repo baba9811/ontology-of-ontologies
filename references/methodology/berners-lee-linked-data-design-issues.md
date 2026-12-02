@@ -1,5 +1,6 @@
 ---
-type: reference
+type: "[[Reference]]"
+id: berners-lee-linked-data-design-issues
 title: "Linked Data - Design Issues"
 url: https://www.w3.org/DesignIssues/LinkedData.html
 tier: primary

@@ -1,5 +1,6 @@
 ---
-type: reference
+type: "[[Reference]]"
+id: allemang-hendler-gandon-2020-working-ontologist
 title: "Semantic Web for the Working Ontologist: Third Edition"
 url: https://dspace.rpi.edu/items/e5433002-1aa9-439b-a573-df6e83f7ee4f
 tier: secondary

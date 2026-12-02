@@ -1,5 +1,6 @@
 ---
-type: reference
+type: "[[Reference]]"
+id: "{{title}}"
 title:
 url:
 tier:

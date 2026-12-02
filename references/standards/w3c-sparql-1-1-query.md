@@ -1,5 +1,6 @@
 ---
-type: reference
+type: "[[Reference]]"
+id: w3c-sparql-1-1-query
 title: "SPARQL 1.1 Query Language"
 url: https://www.w3.org/TR/sparql11-query/
 tier: primary

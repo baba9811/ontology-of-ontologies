@@ -1,5 +1,6 @@
 ---
-type: reference
+type: "[[Reference]]"
+id: w3c-rdf-schema-1-1
 title: "RDF Schema 1.1"
 url: https://www.w3.org/TR/rdf-schema/
 tier: primary

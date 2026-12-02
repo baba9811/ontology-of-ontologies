@@ -1,5 +1,6 @@
 ---
-type: reference
+type: "[[Reference]]"
+id: dcmi-metadata-terms
 title: "DCMI Metadata Terms"
 url: https://www.dublincore.org/specifications/dublin-core/dcmi-terms/
 tier: primary

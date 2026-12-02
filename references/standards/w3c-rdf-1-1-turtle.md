@@ -1,5 +1,6 @@
 ---
-type: reference
+type: "[[Reference]]"
+id: w3c-rdf-1-1-turtle
 title: "RDF 1.1 Turtle"
 url: https://www.w3.org/TR/turtle/
 tier: primary

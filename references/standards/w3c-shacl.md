@@ -1,5 +1,6 @@
 ---
-type: reference
+type: "[[Reference]]"
+id: w3c-shacl
 title: "Shapes Constraint Language (SHACL)"
 url: https://www.w3.org/TR/shacl/
 tier: primary

@@ -1,5 +1,6 @@
 ---
-type: reference
+type: "[[Reference]]"
+id: w3c-shacl-1-2-core
 title: "SHACL 1.2 Core"
 url: https://www.w3.org/TR/shacl12-core/
 tier: primary

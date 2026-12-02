@@ -1,5 +1,6 @@
 ---
-type: reference
+type: "[[Reference]]"
+id: ontology-development-kit
 title: "Ontology Development Kit (ODK)"
 url: https://incatools.github.io/ontology-development-kit/
 tier: authoritative-doc

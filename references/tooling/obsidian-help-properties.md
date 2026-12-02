@@ -1,5 +1,6 @@
 ---
-type: reference
+type: "[[Reference]]"
+id: obsidian-help-properties
 title: "Properties — Obsidian Help"
 url: https://obsidian.md/help/properties
 tier: authoritative-doc

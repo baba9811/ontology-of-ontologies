@@ -1,5 +1,6 @@
 ---
-type: reference
+type: "[[Reference]]"
+id: robot
 title: "ROBOT"
 url: https://robot.obolibrary.org/
 tier: authoritative-doc

@@ -1,5 +1,6 @@
 ---
-type: reference
+type: "[[Reference]]"
+id: sauermann-2007-pimo
 title: "PIMO – A Framework for Representing Personal Information Models"
 url: https://av.dfki.de/publications/pimo-a-framework-for-representing-personal-information-models/
 tier: peer-reviewed

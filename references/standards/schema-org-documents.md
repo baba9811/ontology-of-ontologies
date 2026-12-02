@@ -1,5 +1,6 @@
 ---
-type: reference
+type: "[[Reference]]"
+id: schema-org-documents
 title: "Documentation - schema.org"
 url: https://schema.org/docs/documents.html
 tier: primary

@@ -1,5 +1,6 @@
 ---
-type: reference
+type: "[[Reference]]"
+id: rdflib
 title: "RDFLib"
 url: https://rdflib.readthedocs.io/en/stable/
 tier: authoritative-doc

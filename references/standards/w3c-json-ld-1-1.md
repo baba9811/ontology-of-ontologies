@@ -1,5 +1,6 @@
 ---
-type: reference
+type: "[[Reference]]"
+id: w3c-json-ld-1-1
 title: "JSON-LD 1.1"
 url: https://www.w3.org/TR/json-ld11/
 tier: primary

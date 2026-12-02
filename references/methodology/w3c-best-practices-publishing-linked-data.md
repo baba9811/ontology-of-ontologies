@@ -1,5 +1,6 @@
 ---
-type: reference
+type: "[[Reference]]"
+id: w3c-best-practices-publishing-linked-data
 title: "Best Practices for Publishing Linked Data"
 url: https://www.w3.org/TR/ld-bp/
 tier: primary

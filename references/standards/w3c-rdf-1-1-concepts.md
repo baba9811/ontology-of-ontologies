@@ -1,5 +1,6 @@
 ---
-type: reference
+type: "[[Reference]]"
+id: w3c-rdf-1-1-concepts
 title: "RDF 1.1 Concepts and Abstract Syntax"
 url: https://www.w3.org/TR/rdf11-concepts/
 tier: primary

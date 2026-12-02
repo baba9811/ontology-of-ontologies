@@ -1,5 +1,6 @@
 ---
-type: reference
+type: "[[Reference]]"
+id: w3c-skos-reference
 title: "SKOS Simple Knowledge Organization System Reference"
 url: https://www.w3.org/TR/skos-reference/
 tier: primary

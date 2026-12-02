@@ -1,5 +1,6 @@
 ---
-type: reference
+type: "[[Reference]]"
+id: obo-foundry-principles
 title: "OBO Foundry Principles: Overview"
 url: https://obofoundry.org/principles/fp-000-summary.html
 tier: authoritative-doc

@@ -1,5 +1,6 @@
 ---
-type: reference
+type: "[[Reference]]"
+id: ontology-design-patterns-portal
 title: "Ontology Design Patterns . org (ODP)"
 url: http://ontologydesignpatterns.org/
 tier: authoritative-doc
