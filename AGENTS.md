@@ -43,7 +43,7 @@ Add a top-level folder only for a new kind of material, never as a bucket (`misc
   | --- | --- |
   | `type` | `reference` |
   | `title` | Title as the source states it |
-  | `url` | `http(s)://` URL of the source (DOI URL for papers) |
+  | `url` | `http(s)://` URL of the source — DOI URL for papers, or an author/institutional open copy when the DOI resolver blocks automated access (keep the DOI in `doi`) |
   | `tier` | `primary` · `peer-reviewed` · `authoritative-doc` · `secondary` |
   | `verified` | `true` only if the URL was opened and its title/date match the note |
   | `checked` | Date of that check, `YYYY-MM-DD` |
