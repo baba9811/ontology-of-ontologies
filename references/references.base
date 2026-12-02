@@ -1,0 +1,11 @@
+filters: file.inFolder("references")
+views:
+  - type: table
+    name: References
+    order:
+      - file.name
+      - note.title
+      - note.tier
+      - note.year
+      - note.verified
+      - note.checked

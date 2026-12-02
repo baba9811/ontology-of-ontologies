@@ -49,9 +49,10 @@ Add a top-level folder only for a new kind of material, never as a bucket (`misc
   | `checked` | Date of that check, `YYYY-MM-DD` |
 
   Optional: `authors`, `year`, `doi`, `tags`.
-- Tiers: `primary` = a standard/spec or the original paper/report; `peer-reviewed` = journal
-  or conference paper; `authoritative-doc` = official project documentation; `secondary` =
-  books, blogs, tutorials.
+- Tiers (pick the first that fits): `primary` = a standard, specification, official
+  technical report or thesis; `peer-reviewed` = a paper published in a journal or conference;
+  `authoritative-doc` = official documentation of a tool or project; `secondary` = books,
+  preprints, blogs, tutorials, workshop pages.
 - Never add a reference or a claim from memory. Open the source first. If a page is
   unreachable or bot-blocked, add it with `verified: false` and say why in the body.
 - A claim in a note links to the reference note that backs it. Prefer `primary` sources.
