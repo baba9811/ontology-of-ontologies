@@ -13,4 +13,4 @@ tags:
 
 재현 가능한 온톨로지 저장소 템플릿. 개인 규모에는 과함 — 구조 참고용.
 
-[원문](https://incatools.github.io/ontology-development-kit/)
+[원문](https://incatools.github.io/ontology-development-kit/) · [Project schema](https://incatools.github.io/ontology-development-kit/project-schema/)

@@ -1,0 +1,8 @@
+# question: 분류별로 어떤 도구가 있나?
+SELECT ?category ?tool WHERE {
+  ?t a kb:Tool ;
+     schema:applicationCategory ?c ;
+     rdfs:label ?tool .
+  ?c rdfs:label ?category .
+}
+ORDER BY ?category ?tool

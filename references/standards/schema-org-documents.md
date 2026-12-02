@@ -13,4 +13,4 @@ tags:
 
 가장 널리 재사용되는 일상 개념 어휘(schema.org)의 공식 문서 목록.
 
-[원문](https://schema.org/docs/documents.html)
+[원문](https://schema.org/docs/documents.html) · [About](https://schema.org/docs/about.html)

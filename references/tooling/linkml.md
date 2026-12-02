@@ -13,4 +13,4 @@ tags:
 
 YAML 스키마에서 JSON Schema·SHACL·OWL 을 생성하는 대안 스키마 언어.
 
-[원문](https://linkml.io/linkml/)
+[원문](https://linkml.io/linkml/) · [Overview](https://linkml.io/linkml/intro/overview.html)

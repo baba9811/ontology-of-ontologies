@@ -13,4 +13,4 @@ tags:
 
 표준 온톨로지 편집기. `.ttl` 을 Obsidian 밖에서 편집할 때.
 
-[원문](https://protege.stanford.edu/)
+[원문](https://protege.stanford.edu/) · [Software](https://protege.stanford.edu/software)

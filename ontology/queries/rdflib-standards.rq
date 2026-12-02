@@ -1,0 +1,6 @@
+# question: RDFLib 이 지원하는 표준은?
+SELECT ?standard ?label WHERE {
+  kb:rdflib-tool dcterms:conformsTo ?standard .
+  ?standard rdfs:label ?label .
+}
+ORDER BY ?label

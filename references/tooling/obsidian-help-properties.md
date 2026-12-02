@@ -13,4 +13,4 @@ tags:
 
 Obsidian 속성(front matter) 규칙. 속성 안 내부 링크는 `[[...]]` 만 지원.
 
-[원문](https://obsidian.md/help/properties)
+[원문](https://obsidian.md/help/properties) · [Obsidian](https://obsidian.md/)

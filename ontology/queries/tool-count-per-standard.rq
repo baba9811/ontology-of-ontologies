@@ -1,0 +1,8 @@
+# question: 표준마다 지원하는 도구는 몇 개인가?
+SELECT ?standard (COUNT(?t) AS ?tools) WHERE {
+  ?t a kb:Tool ;
+     dcterms:conformsTo ?s .
+  ?s rdfs:label ?standard .
+}
+GROUP BY ?standard
+ORDER BY DESC(?tools) ?standard

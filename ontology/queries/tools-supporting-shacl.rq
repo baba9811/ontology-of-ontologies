@@ -1,0 +1,7 @@
+# question: SHACL 을 지원하는 도구는?
+SELECT ?tool ?label WHERE {
+  ?tool a kb:Tool ;
+        dcterms:conformsTo kb:shacl ;
+        rdfs:label ?label .
+}
+ORDER BY ?label
