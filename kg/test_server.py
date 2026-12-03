@@ -16,12 +16,30 @@ def anyio_backend():
 @pytest.fixture(autouse=True)
 def vault_root(rich_vault, monkeypatch):
     monkeypatch.setenv("KG_ROOT", str(rich_vault))
+    return rich_vault
 
 
-async def test_lists_six_tools():
+async def test_lists_seven_tools_with_annotations():
     async with Client(mcp) as client:
-        tools = await client.list_tools()
-    assert {tool.name for tool in tools.tools} == {"schema", "find", "describe", "query", "examples", "graph"}
+        tools = {tool.name: tool for tool in (await client.list_tools()).tools}
+    assert set(tools) == {"schema", "find", "describe", "query", "examples", "graph", "write"}
+    hints = tools["write"].annotations
+    assert (hints.read_only_hint, hints.destructive_hint, hints.idempotent_hint, hints.open_world_hint) == (
+        False, True, False, False)
+    for name in set(tools) - {"write"}:
+        assert tools[name].annotations.read_only_hint is True
+        assert tools[name].annotations.open_world_hint is False
+
+
+async def test_write_tool_dry_run_and_refusal(vault_root):
+    change = {"note": "w3c", "set": {"label": "World Wide Web Consortium"}, "source": "[[src]]"}
+    async with Client(mcp) as client:
+        preview = await client.call_tool("write", {"changes": [change], "dry_run": True})
+        assert preview.structured_content["updated"] == ["entities/w3c.md"]
+        assert "+label:" in preview.structured_content["diff"]
+        refused = await client.call_tool("write", {"changes": [{"note": "w3c", "set": {"label": "x"}}]})
+    assert refused.is_error
+    assert "need source" in refused.content[0].text
 
 
 async def test_tools_return_structured_content():

@@ -167,3 +167,23 @@ def test_query_timeout_option(tmp_path, capsys):
     cross = "SELECT (COUNT(*) AS ?n) WHERE { ?a ?b ?c . ?d ?e ?f . ?g ?h ?i . ?j ?k ?l . ?m ?n2 ?o }"
     assert main(["query", "--timeout", "0.5", cross], root=vault(tmp_path)) == 1
     assert "timed out after 0.5 s" in capsys.readouterr().err
+
+
+def test_cli_write(tmp_path, capsys):
+    root = vault(tmp_path / "v")
+    good = tmp_path / "good.json"
+    good.write_text(json.dumps([{"note": "개념", "set": {"label": "새 라벨"}, "source": "[[src]]"}]), encoding="utf-8")
+    before = (root / "entities/개념.md").read_text(encoding="utf-8")
+    assert main(["write", str(good), "--dry-run", "--json"], root=root) == 0
+    assert json.loads(capsys.readouterr().out)["updated"] == ["entities/개념.md"]
+    assert (root / "entities/개념.md").read_text(encoding="utf-8") == before
+    assert main(["write", str(good)], root=root) == 0
+    assert 'label: "새 라벨"' in (root / "entities/개념.md").read_text(encoding="utf-8")
+
+    bad = tmp_path / "bad.json"
+    bad.write_text(json.dumps([{"note": "개념", "set": {"id": "x"}}]), encoding="utf-8")
+    assert main(["write", str(bad)], root=root) == 1
+    assert "id never changes" in capsys.readouterr().err
+    bad.write_text(json.dumps({"note": "개념"}), encoding="utf-8")
+    assert main(["write", str(bad)], root=root) == 1
+    assert "list" in capsys.readouterr().err

@@ -1,4 +1,4 @@
-"""Knowledge graph CLI. Usage: python -m kg {check,report,export,query,schema,find,describe,graph,examples} --help"""
+"""Knowledge graph CLI. Usage: python -m kg {check,report,export,query,schema,find,describe,graph,examples,write} --help"""
 
 import argparse
 import json
@@ -10,6 +10,7 @@ import yaml
 from kg.explore import describe, find, graph, schema
 from kg.shapes import validate
 from kg.sparql import QUERY_SECONDS, ReadError, check_examples, examples, run_query
+from kg.write import Change, write
 
 
 class _Dumper(yaml.SafeDumper):
@@ -41,6 +42,19 @@ def _query_text(result: dict) -> str:
     return result["turtle"]
 
 
+def _write(root: Path, args) -> int:
+    try:
+        data = json.loads(Path(args.file).read_text(encoding="utf-8"))
+        if not isinstance(data, list):
+            raise ValueError(f"{args.file} must hold a list of changes")
+        answer = write(root, [Change.model_validate(item) for item in data], args.dry_run)
+    except (OSError, ValueError) as exc:  # WriteError·JSONDecodeError·pydantic ValidationError 모두 ValueError
+        print(exc, file=sys.stderr)
+        return 1
+    _emit(answer, args.json)
+    return 0
+
+
 def main(argv: list[str] | None = None, root: Path = Path(".")) -> int:
     parser = argparse.ArgumentParser(prog="python -m kg")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -69,8 +83,13 @@ def main(argv: list[str] | None = None, root: Path = Path(".")) -> int:
     drawing.add_argument("ref", nargs="?", help="draw this node's neighbourhood; omit for every relation")
     drawing.add_argument("--depth", type=int, default=1, help="hops from REF, both directions")
     drawing.add_argument("--limit", type=int, default=60, help="maximum arcs, at most 500")
+    changing = commands.add_parser("write", parents=[as_json], help="validate a change set, then write it or nothing")
+    changing.add_argument("file", help="JSON file holding a list of changes")
+    changing.add_argument("--dry-run", action="store_true", help="validate and show the diff, write nothing")
     args = parser.parse_args(argv)
 
+    if args.command == "write":
+        return _write(Path(root), args)
     result = validate(Path(root))
     if args.command == "check":
         if not result.errors:
