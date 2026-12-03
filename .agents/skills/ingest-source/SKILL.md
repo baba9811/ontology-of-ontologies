@@ -38,7 +38,22 @@ the order of work.
    with a definition — or, for a one-off, write the key undeclared and leave it to the report.
 5. **Write.** Add the values to the entity notes, with `sources` linking to the reference note
    from step 1. Quote strings YAML would read as numbers or dates (`version: "1.1"`).
-6. **Check and report.** Run:
+6. **Citations.** Facts live on the citing paper's reference note as
+   [`cites`](../../../ontology/properties/cites.md), one link per vault reference its reference
+   list contains.
+   - Outgoing: for a new paper, read its reference list (Crossref `reference` field, else the
+     PDF's reference section) and link each entry that identifies a vault reference: same DOI,
+     same arXiv id, same URL, same W3C `TR/` shortname, or the same title with the same first
+     author. A note without `authors` matches on its full title alone, and a short name (one or
+     two words, like a tool's) only as a reference-list entry's own title, never inside a URL
+     or another work's title. A different version or edition is a different document; a
+     preprint and its published version are the same paper. An entry that fits two notes, or
+     none, gets no link.
+   - Incoming: for a new source with a DOI, query
+     `https://api.opencitations.net/index/v2/citations/doi:<doi>` and, for each vault paper it
+     names, read that paper's actual reference entry before adding the link. OpenCitations
+     only sees papers with DOIs, so vault papers without a DOI are never checked this way.
+7. **Check and report.** Run:
 
    ```bash
    uv run python -m kg check
@@ -48,4 +63,6 @@ the order of work.
    `check` must exit 0. The commit check reads only tracked files, so stage every new note
    (`git add`) before the owner commits. Then tell the owner, in a short list: what was added, what was merged
    into existing notes, which properties were newly declared, and which keys were left
-   undeclared (the `undeclared key` lines in the report) and why.
+   undeclared (the `undeclared key` lines in the report) and why, which `cites` links were
+   added, and which vault papers were not checked for citing the new source (those without a
+   DOI, or every paper when the source has none).
