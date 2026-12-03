@@ -29,7 +29,9 @@ uses:
   - "[[large-language-model]]"
 cites:
   - "[[babaei-giglou-2023-llms4ol]]"
+  - "[[hertling-2023-olala]]"
   - "[[qiang-2025-agent-om]]"
+  - "[[vrandecic-2014-wikidata]]"
 ---
 
 사용자 스토리·CQ 추출과 초기 온톨로지 테스트를 대화형 에이전트로 지원하는 프레임워크(ESWC 2024 LLM for Knowledge Engineering 특별 트랙).

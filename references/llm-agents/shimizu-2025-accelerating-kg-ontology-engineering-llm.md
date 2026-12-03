@@ -24,6 +24,7 @@ subject:
   - "[[kg-construction]]"
 cites:
   - "[[babaei-giglou-2023-llms4ol]]"
+  - "[[hertling-2023-olala]]"
   - "[[pan-2024-unifying-llm-kg-roadmap]]"
 ---
 

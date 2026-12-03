@@ -25,6 +25,7 @@ uses:
   - "[[rdflib-tool]]"
   - "[[rdf]]"
 cites:
+  - "[[vrandecic-2014-wikidata]]"
   - "[[w3c-shacl]]"
 ---
 

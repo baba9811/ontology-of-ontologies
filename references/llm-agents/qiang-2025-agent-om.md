@@ -24,6 +24,8 @@ uses:
   - "[[large-language-model]]"
 cites:
   - "[[babaei-giglou-2023-llms4ol]]"
+  - "[[hertling-2023-olala]]"
+  - "[[vrandecic-2014-wikidata]]"
   - "[[zhang-2024-ontochat]]"
 ---
 

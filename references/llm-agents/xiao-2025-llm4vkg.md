@@ -29,6 +29,7 @@ uses:
   - "[[sparql]]"
   - "[[rdf]]"
 cites:
+  - "[[hertling-2023-olala]]"
   - "[[sequeda-2023-kg-llm-sql-benchmark]]"
 ---
 

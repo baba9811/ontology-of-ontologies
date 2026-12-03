@@ -22,10 +22,13 @@ subject:
   - "[[ontology-engineering]]"
 cites:
   - "[[babaei-giglou-2023-llms4ol]]"
+  - "[[hertling-2023-olala]]"
   - "[[lippolis-2025-ontology-generation-llm]]"
   - "[[noy-mcguinness-ontology-development-101]]"
   - "[[poveda-villalon-2014-oops]]"
+  - "[[poveda-villalon-2022-lot]]"
   - "[[saeedizade-2024-navigating-ontology-development-llm]]"
+  - "[[vrandecic-2014-wikidata]]"
   - "[[zhang-2024-ontochat]]"
 ---
 
