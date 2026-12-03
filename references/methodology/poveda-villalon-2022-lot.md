@@ -18,8 +18,6 @@ doi: 10.1016/j.engappai.2022.104755
 tags:
   - reference
   - methodology
-subject:
-  - "[[ontology-engineering]]"
 cites:
   - "[[noy-mcguinness-ontology-development-101]]"
   - "[[poveda-villalon-2014-oops]]"

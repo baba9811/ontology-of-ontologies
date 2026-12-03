@@ -18,7 +18,6 @@ tags:
   - knowledge-graphs
 uses:
   - "[[rdf]]"
-  - "[[linked-data-principles]]"
 ---
 
 위키백과 자매 프로젝트로 누구나 편집하는 다국어 지식베이스 Wikidata 소개. 진술마다 출처 참조 목록과 한정어(qualifier, 예: 유효 기간)를 붙일 수 있고, 데이터는 JSON·RDF 등으로 내보내며 CC0 로 공개. 엔티티 URI 는 내용 협상으로 데이터를 돌려주며 "follows Linked Data standards for data publication"(본문).

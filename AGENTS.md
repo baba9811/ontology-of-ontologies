@@ -15,7 +15,7 @@ hand the owner a manual check (open Obsidian, look at a graph). Obsidian is an o
 | Path | Contents |
 | --- | --- |
 | `notes/` | Study and concept notes. Obsidian's default folder for new notes. |
-| `references/<group>/` | One note per trusted source. Groups: `standards`, `methodology`, `personal-knowledge-graphs`, `llm-agents`, `tooling`. |
+| `references/<group>/` | One note per trusted source. Groups: `standards`, `methodology`, `personal-knowledge-graphs`, `knowledge-graphs`, `llm-agents`, `tooling`. |
 | `references/references.base` | Obsidian Bases table over every reference note. |
 | `entities/` | Entity notes, one thing per note, and `entities.base`. |
 | `ontology/` | Schema notes in `classes/` and `properties/`, SPARQL examples in `queries/`, SHACL shapes in `shapes/`, hand-written Turtle modules, `schema.base`. |
