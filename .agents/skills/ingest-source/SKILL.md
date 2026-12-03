@@ -51,8 +51,10 @@ the order of work.
      none, gets no link.
    - Incoming: for a new source with a DOI, query
      `https://api.opencitations.net/index/v2/citations/doi:<doi>` and, for each vault paper it
-     names, read that paper's actual reference entry before adding the link. OpenCitations
-     only sees papers with DOIs, so vault papers without a DOI are never checked this way.
+     names, read that paper's actual reference entry before adding the link. A vault paper
+     counts as checked only if `https://api.opencitations.net/index/v2/reference-count/doi:<doi>`
+     returns a count above 0; a paper without a DOI, or whose reference list OpenCitations does
+     not hold, is unchecked.
 7. **Check and report.** Run:
 
    ```bash
@@ -64,5 +66,5 @@ the order of work.
    (`git add`) before the owner commits. Then tell the owner, in a short list: what was added, what was merged
    into existing notes, which properties were newly declared, and which keys were left
    undeclared (the `undeclared key` lines in the report) and why, which `cites` links were
-   added, and which vault papers were not checked for citing the new source (those without a
-   DOI, or every paper when the source has none).
+   added, and every vault paper left unchecked for citing the new source (all of them when the
+   source has no DOI).
