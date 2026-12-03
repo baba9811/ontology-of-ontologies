@@ -398,6 +398,9 @@ def _pairs(key: str, value):
     if isinstance(value, list):
         for item in value:
             yield from _pairs(key, item)
+    elif isinstance(value, dict):
+        for inner, item in value.items():
+            yield from _pairs(str(inner), item)
     elif isinstance(value, (str, int, float)) and not isinstance(value, bool):
         yield f"{key}: {value}"
 

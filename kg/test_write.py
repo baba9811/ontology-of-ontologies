@@ -370,6 +370,8 @@ def test_values_compare_by_type(rich_vault):
 @pytest.mark.parametrize("change", [
     Change(note="w3c", set={"password": "demo123"}, source="[[src]]"),
     Change(note="w3c", set={"number": 4111111111111111}, source="[[src]]"),
+    Change(note="w3c", set={"contact": {"email": "a.b@example.org"}}, source="[[src]]"),
+    Change(note="w3c", add={"contacts": [{"note": "a.b@example.org"}]}, source="[[src]]"),
 ])
 def test_sensitive_key_value_and_number(rich_vault, change):
     assert "looks like personal data" in check_refused(rich_vault, change)
