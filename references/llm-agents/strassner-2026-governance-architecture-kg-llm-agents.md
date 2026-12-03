@@ -21,6 +21,10 @@ subject:
 uses:
   - "[[large-language-model]]"
   - "[[prov-o]]"
+cites:
+  - "[[lu-2025-karma]]"
+  - "[[w3c-prov-o]]"
+  - "[[w3c-shacl]]"
 ---
 
 LLM 에이전트는 제안만 하고 승인·출처·게시는 신뢰 서비스가 맡는 거버넌스 구조 명세(NLP4KGC, ISWC 2026 워크숍). Proposed → Grounded → Validated → Reviewed → Approved → Published 여섯 상태(§4.3) — 에이전트에 운영 그래프 쓰기 자격 증명을 주지 않음(§4.2). 구현·실증 평가 없는 설계안(초록).

@@ -28,6 +28,9 @@ subject:
 uses:
   - "[[large-language-model]]"
   - "[[competency-question]]"
+cites:
+  - "[[poveda-villalon-2014-oops]]"
+  - "[[saeedizade-2024-navigating-ontology-development-llm]]"
 ---
 
 사용자 스토리·역량 질문(CQ)에서 OWL 초안을 생성하는 프롬프트 기법 Memoryless CQbyCQ 와 Ontogenia 제안, 온톨로지 10개·CQ 100개·사용자 스토리 29개 벤치마크로 LLM 3종 비교.

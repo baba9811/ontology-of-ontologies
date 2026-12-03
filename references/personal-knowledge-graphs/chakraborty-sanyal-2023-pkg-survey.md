@@ -20,6 +20,8 @@ tags:
 subject:
   - "[[personal-knowledge-graph]]"
   - "[[kg-construction]]"
+cites:
+  - "[[balog-kenter-2019-pkg-research-agenda]]"
 ---
 
 다른 연구 그룹의 PKG 서베이(WIREs Data Mining and Knowledge Discovery).

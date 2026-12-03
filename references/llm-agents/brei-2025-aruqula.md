@@ -26,6 +26,8 @@ subject:
 uses:
   - "[[sparql]]"
   - "[[large-language-model]]"
+cites:
+  - "[[wilkinson-2016-fair-principles]]"
 ---
 
 SPINACH 에이전트 기반 ReAct 로 탐색·실행을 반복해 SPARQL 을 만드는 Text2SPARQL 접근(ESWC 2025 Text2SPARQL 워크숍, GPT-4.1 mini).

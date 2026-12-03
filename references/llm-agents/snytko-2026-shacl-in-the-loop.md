@@ -23,6 +23,8 @@ subject:
 uses:
   - "[[shacl]]"
   - "[[large-language-model]]"
+cites:
+  - "[[pan-2024-unifying-llm-kg-roadmap]]"
 ---
 
 SHACL 검증 결과를 에이전트 생성 루프에 되먹이는 탐색적 아키텍처(NLP4KGC, ISWC 2026 워크숍). 논리 불일치 ABox 24개에서 5개로 감소(§3.1) — 남은 5건은 속성 체인·규칙을 평가하지 않는 SHACL 의 표현력 한계. 비용은 반복 중앙값 1회에서 5회, 문서당 토큰 16,855에서 79,684(§3.4).

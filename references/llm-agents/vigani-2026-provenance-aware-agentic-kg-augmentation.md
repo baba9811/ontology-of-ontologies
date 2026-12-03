@@ -32,6 +32,11 @@ uses:
   - "[[prov-o]]"
   - "[[large-language-model]]"
   - "[[turtle]]"
+cites:
+  - "[[pan-2024-unifying-llm-kg-roadmap]]"
+  - "[[w3c-prov-o]]"
+  - "[[w3c-rdf-1-2-concepts]]"
+  - "[[w3c-shacl]]"
 ---
 
 LLM 이 MCP 로 rudof 에 연결해 RDF 1.2 주석 문장을 생성하고 SHACL 검증 피드백으로 재작성하는 파일럿(GLOW, ISWC 2026 워크숍). 생성 모델·출처 문서·검증 방법을 reifier 주석으로 기록하고 `sh:reificationRequired` 로 출처 주석을 의무화(§3.2, §4.1) — 온톨로지에 없는 개념은 비단언 트리플로 보관(§3.4). 음식 6종 소규모 예시이며 첫 검증에서 통과해 재작성 분기는 실행되지 않음(§4.2).

@@ -25,6 +25,10 @@ subject:
 uses:
   - "[[sparql]]"
   - "[[large-language-model]]"
+cites:
+  - "[[brei-2025-aruqula]]"
+  - "[[dorsch-2025-graf-von-data]]"
+  - "[[wilkinson-2016-fair-principles]]"
 ---
 
 엔드포인트에서 추출한 경량 메타데이터로 SPARQL 을 만드는 오픈소스 시스템(ACM TWeb 2026).

@@ -22,6 +22,8 @@ subject:
   - "[[ontology-matching]]"
 uses:
   - "[[large-language-model]]"
+cites:
+  - "[[zhang-2024-ontochat]]"
 ---
 
 검색·매칭 두 Siamese 에이전트와 온톨로지 매칭 도구로 구성된 LLM 에이전트 기반 온톨로지 매칭 프레임워크.

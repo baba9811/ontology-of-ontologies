@@ -22,6 +22,8 @@ subject:
   - "[[ontology-generation]]"
   - "[[ontology-matching]]"
   - "[[kg-construction]]"
+cites:
+  - "[[pan-2024-unifying-llm-kg-roadmap]]"
 ---
 
 LLM 이 온톨로지 모델링·확장·수정·채움·정렬·개체 구별을 가속할 수 있다는 입장 논문(Journal of Web Semantics 85).

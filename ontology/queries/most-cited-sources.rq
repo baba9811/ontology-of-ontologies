@@ -1,0 +1,7 @@
+# question: 볼트에서 가장 많이 인용된 출처는?
+SELECT ?source ?title (COUNT(DISTINCT ?paper) AS ?citedBy) WHERE {
+  ?paper cito:cites ?source .
+  ?source dcterms:title ?title .
+}
+GROUP BY ?source ?title
+ORDER BY DESC(?citedBy) ?title

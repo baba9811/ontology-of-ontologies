@@ -22,6 +22,8 @@ tags:
   - survey
 subject:
   - "[[personal-knowledge-graph]]"
+cites:
+  - "[[balog-kenter-2019-pkg-research-agenda]]"
 ---
 
 가장 포괄적인 PKG 서베이·연구 로드맵(AI Open 2024 게재 · 링크는 arXiv v2 — 게재 정보는 arXiv 페이지 기준).

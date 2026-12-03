@@ -19,6 +19,9 @@ tags:
   - quality
 subject:
   - "[[ontology-evaluation]]"
+cites:
+  - "[[noy-mcguinness-ontology-development-101]]"
+  - "[[suarez-figueroa-2010-neon-methodology]]"
 ---
 
 흔한 온톨로지 설계 함정(pitfall) 카탈로그와 자동 점검 도구.

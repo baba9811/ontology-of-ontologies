@@ -27,6 +27,8 @@ subject:
 uses:
   - "[[competency-question]]"
   - "[[large-language-model]]"
+cites:
+  - "[[qiang-2025-agent-om]]"
 ---
 
 사용자 스토리·CQ 추출과 초기 온톨로지 테스트를 대화형 에이전트로 지원하는 프레임워크(ESWC 2024 LLM for Knowledge Engineering 특별 트랙).

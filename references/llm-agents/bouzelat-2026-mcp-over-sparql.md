@@ -29,6 +29,11 @@ uses:
   - "[[shacl]]"
   - "[[large-language-model]]"
   - "[[rdf]]"
+cites:
+  - "[[kinjo-2026-togomcp]]"
+  - "[[w3c-shacl]]"
+  - "[[w3c-shacl-1-2-core]]"
+  - "[[w3c-sparql-1-1-query]]"
 ---
 
 SHACL 명세로 구동되는 MCP 서버 데모(SEMANTiCS 2026 포스터·데모). schema_overview·discover_nodeshapes·get_few_shots·reconcile_entities·query_sparql 도구로 스키마 추측을 줄임.

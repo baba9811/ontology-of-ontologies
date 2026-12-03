@@ -26,6 +26,10 @@ uses:
   - "[[competency-question]]"
   - "[[large-language-model]]"
   - "[[protege-tool]]"
+cites:
+  - "[[lippolis-2025-ontology-generation-llm]]"
+  - "[[saeedizade-2024-navigating-ontology-development-llm]]"
+  - "[[zhang-2024-ontochat]]"
 ---
 
 CQ 검증 기반 온톨로지 평가 프레임워크 OE-Assist(CQ 1,393개)와 Protégé 보조 도구.

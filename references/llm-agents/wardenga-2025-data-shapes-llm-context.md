@@ -24,6 +24,8 @@ uses:
   - "[[large-language-model]]"
   - "[[rdflib-tool]]"
   - "[[rdf]]"
+cites:
+  - "[[w3c-shacl]]"
 ---
 
 KG 에서 추출한 ShEx·SHACL 데이터 셰이프를 프롬프트 맥락에 넣어 SPARQL 생성 정확도를 높이는 파이프라인(Text2SPARQL 챌린지).

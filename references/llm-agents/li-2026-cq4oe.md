@@ -25,6 +25,11 @@ subject:
 uses:
   - "[[competency-question]]"
   - "[[large-language-model]]"
+cites:
+  - "[[li-2026-llm-ontology-engineering-slr]]"
+  - "[[lippolis-2025-ontology-generation-llm]]"
+  - "[[poveda-villalon-2014-oops]]"
+  - "[[saeedizade-2024-navigating-ontology-development-llm]]"
 ---
 
 CQ 에서 온톨로지를 만드는 LLM 평가 벤치마크: CQ2Term(CQ 99개)·CQ2Onto(CQ 118개), LLM 9종, zero-shot·반복·멀티에이전트.

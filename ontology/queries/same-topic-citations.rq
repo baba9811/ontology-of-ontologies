@@ -1,0 +1,12 @@
+# question: 같은 주제의 논문끼리 인용하는가?
+SELECT ?topicLabel ?citing ?citingTitle ?cited ?citedTitle WHERE {
+  ?citing a kb:Paper ;
+          cito:cites ?cited ;
+          dcterms:subject ?topic ;
+          dcterms:title ?citingTitle .
+  ?cited a kb:Paper ;
+         dcterms:subject ?topic ;
+         dcterms:title ?citedTitle .
+  ?topic rdfs:label ?topicLabel .
+}
+ORDER BY ?topicLabel ?citingTitle ?citedTitle

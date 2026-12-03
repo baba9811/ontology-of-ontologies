@@ -25,6 +25,10 @@ uses:
   - "[[mcp]]"
   - "[[sparql]]"
   - "[[large-language-model]]"
+cites:
+  - "[[w3c-rdf-1-1-concepts]]"
+  - "[[w3c-sparql-1-1-query]]"
+  - "[[wilkinson-2016-fair-principles]]"
 ---
 
 MCP 기반 SPARQL 에이전트의 연합 질의를 5,814회 실행으로 평가(§6). 정확도 GPT-5.2 42.1~45.4% vs Qwen3-8B 13.1~13.8%.

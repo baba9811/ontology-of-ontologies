@@ -1,0 +1,9 @@
+# question: 방법론·표준·도구의 근거 문서를 인용하는 논문은?
+SELECT ?entity ?entityLabel ?paper ?paperTitle WHERE {
+  ?entity prov:wasDerivedFrom ?source ;
+          rdfs:label ?entityLabel .
+  ?paper a kb:Paper ;
+         cito:cites ?source ;
+         dcterms:title ?paperTitle .
+}
+ORDER BY ?entityLabel ?paperTitle

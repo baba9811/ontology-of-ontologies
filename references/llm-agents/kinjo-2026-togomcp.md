@@ -27,6 +27,12 @@ uses:
   - "[[sparql]]"
   - "[[rdf]]"
   - "[[large-language-model]]"
+cites:
+  - "[[pan-2024-unifying-llm-kg-roadmap]]"
+  - "[[smeros-2026-sparql-llm]]"
+  - "[[w3c-rdf-1-1-concepts]]"
+  - "[[w3c-sparql-1-1-query]]"
+  - "[[wilkinson-2016-fair-principles]]"
 ---
 
 생명과학 KG 를 MCP 와 스키마 안내 파일(MIE)로 질의하는 시스템(Database 2026). 질문 50개, 점수 4~20.

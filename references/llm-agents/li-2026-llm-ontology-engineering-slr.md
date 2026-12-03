@@ -20,6 +20,12 @@ tags:
   - ontology-engineering
 subject:
   - "[[ontology-engineering]]"
+cites:
+  - "[[lippolis-2025-ontology-generation-llm]]"
+  - "[[noy-mcguinness-ontology-development-101]]"
+  - "[[poveda-villalon-2014-oops]]"
+  - "[[saeedizade-2024-navigating-ontology-development-llm]]"
+  - "[[zhang-2024-ontochat]]"
 ---
 
 온톨로지 공학에 LLM 을 쓴 연구 30편의 체계적 문헌 고찰. LLM 은 주로 온톨로지 엔지니어·도메인 전문가·평가자 역할이며 과제 정의·데이터셋·지표·워크플로가 표준화되지 않았고 일부는 평가 프로토콜·코드 미공개(초록).
