@@ -1,8 +1,12 @@
 """Validated writes: apply a change set of note creations and key edits only if the whole vault stays clean."""
 
 import bisect
+import difflib
+import fcntl
+import os
 import posixpath
 import re
+import tempfile
 import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -440,3 +444,71 @@ def check(root: Path, changes: list[Change]) -> Proposal:
         raise WriteError([f"vault check: {e}" for e in errors])
     proposal.warnings = [w for w in built.warnings if any(path in w for path in proposal.texts)]
     return proposal
+
+
+# ---- 쓰기: 디렉터리 잠금 아래 전부 쓰거나 전부 되돌림 ----
+
+
+def _diff(proposal: Proposal) -> str:
+    parts = []
+    for path in sorted(proposal.texts):
+        old = proposal.originals[path]
+        parts += difflib.unified_diff(
+            (old or "").splitlines(keepends=True), proposal.texts[path].splitlines(keepends=True),
+            fromfile="/dev/null" if old is None else f"a/{path}", tofile=f"b/{path}",
+        )
+    return "".join(parts)
+
+
+def _commit(root: Path, proposal: Proposal) -> None:
+    for path, original in proposal.originals.items():
+        target = root / path
+        current = target.read_text(encoding="utf-8") if target.exists() else None
+        if current != original:
+            raise WriteError([f"{path}: changed since read — retry the write"])
+    done: list[str] = []
+    try:
+        for path in sorted(proposal.texts):
+            target = root / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            mode = target.stat().st_mode & 0o777 if target.exists() else 0o644
+            fd, tmp = tempfile.mkstemp(dir=target.parent, prefix=".kg-write-", suffix=".tmp")
+            try:
+                with os.fdopen(fd, "w", encoding="utf-8", newline="") as handle:
+                    handle.write(proposal.texts[path])
+                os.chmod(tmp, mode)
+                os.replace(tmp, target)
+            except BaseException:
+                Path(tmp).unlink(missing_ok=True)
+                raise
+            done.append(path)
+    except BaseException:
+        for path in done:
+            original = proposal.originals[path]
+            if original is None:
+                (root / path).unlink(missing_ok=True)
+            else:
+                (root / path).write_text(original, encoding="utf-8")
+        raise
+
+
+def write(root: Path, changes: list[Change], dry_run: bool = False) -> dict:
+    """Validate the change set against the whole vault, then write every file or none."""
+    root = Path(root)
+    # 볼트 디렉터리 flock — 같은 체크아웃의 스레드·프로세스를 직렬화, 잠금 파일 없음
+    fd = os.open(root, os.O_RDONLY)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        proposal = check(root, changes)
+        if not dry_run:
+            _commit(root, proposal)
+    finally:
+        os.close(fd)
+    return {
+        "dry_run": dry_run,
+        "created": sorted(p for p, old in proposal.originals.items() if old is None),
+        "updated": sorted(p for p, old in proposal.originals.items() if old is not None),
+        "diff": _diff(proposal),
+        "similar": proposal.similar,
+        "warnings": proposal.warnings,
+    }

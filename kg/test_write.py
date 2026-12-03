@@ -1,6 +1,10 @@
+import os
+
 import pytest
 
-from kg.write import Change, WriteError, check, find_sensitive, propose
+import kg.write
+from kg.shapes import validate
+from kg.write import Change, Proposal, WriteError, check, find_sensitive, propose, write
 
 
 @pytest.mark.parametrize("text, name", [
@@ -232,3 +236,66 @@ def test_new_class_and_entity_in_one_set(rich_vault):
 def test_warnings_mention_touched_notes(rich_vault):
     p = check(rich_vault, [Change(note="w3c", set={"foundedIn": 1994}, source="[[src]]")])
     assert any("foundedIn" in w for w in p.warnings)
+
+
+# ---- write: 잠금 아래 전부 쓰거나 전부 거부 ----
+
+OWL = Change(note="owl", create="entity", set={"type": "[[Standard]]", "label": "OWL"}, source="[[src]]")
+W3C_LABEL = Change(note="w3c", set={"label": "World Wide Web Consortium"}, source="[[src]]")
+
+
+def snapshot(root):
+    return {p.relative_to(root).as_posix(): p.read_bytes() for p in root.rglob("*") if p.is_file()}
+
+
+def test_dry_run_writes_nothing(rich_vault):
+    before = snapshot(rich_vault)
+    result = write(rich_vault, [OWL, W3C_LABEL], dry_run=True)
+    assert result["dry_run"] is True
+    assert result["created"] == ["entities/owl.md"] and result["updated"] == ["entities/w3c.md"]
+    assert "--- /dev/null\n+++ b/entities/owl.md" in result["diff"]
+    assert '-label: W3C\n+label: "World Wide Web Consortium"' in result["diff"]
+    assert snapshot(rich_vault) == before
+
+
+def test_write_creates_and_updates(rich_vault):
+    result = write(rich_vault, [OWL, W3C_LABEL])
+    assert result["dry_run"] is False
+    assert (rich_vault / "entities/owl.md").read_text(encoding="utf-8").startswith('---\ntype: "[[Standard]]"')
+    assert 'label: "World Wide Web Consortium"' in (rich_vault / "entities/w3c.md").read_text(encoding="utf-8")
+    assert oct((rich_vault / "entities/owl.md").stat().st_mode & 0o777) == "0o644"
+    assert validate(rich_vault).errors == []
+    assert not list(rich_vault.rglob("*.tmp"))
+
+
+def test_refusal_leaves_disk_untouched(rich_vault):
+    before = snapshot(rich_vault)
+    with pytest.raises(WriteError):
+        write(rich_vault, [OWL, Change(note="w3c", set={"publishedBy": "[[nowhere]]"}, source="[[src]]")])
+    assert snapshot(rich_vault) == before
+
+
+def test_changed_since_read_refused(rich_vault, monkeypatch):
+    stale = Proposal({"entities/w3c.md": "---\nid: w3c\n---\n"}, {"entities/w3c.md": "old text"})
+    monkeypatch.setattr(kg.write, "check", lambda root, changes: stale)
+    before = snapshot(rich_vault)
+    with pytest.raises(WriteError, match="changed since read"):
+        write(rich_vault, [W3C_LABEL])
+    assert snapshot(rich_vault) == before
+
+
+def test_failed_replace_rolls_back(rich_vault, monkeypatch):
+    before = snapshot(rich_vault)
+    real, calls = os.replace, []
+
+    def flaky(src, dst):
+        calls.append(dst)
+        if len(calls) == 2:
+            raise OSError("disk full")
+        real(src, dst)
+
+    monkeypatch.setattr(kg.write.os, "replace", flaky)
+    with pytest.raises(OSError):
+        write(rich_vault, [OWL, W3C_LABEL])
+    monkeypatch.undo()
+    assert snapshot(rich_vault) == before
