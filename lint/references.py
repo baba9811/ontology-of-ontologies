@@ -28,7 +28,11 @@ def check_note(path: Path) -> list[str]:
     props = read_front_matter(Path(path).read_text(encoding="utf-8"))
     if isinstance(props, str):
         return [f"{path}: {props}"]
+    return check_props(props, str(path))
 
+
+def check_props(props: dict, path: str) -> list[str]:
+    """Required reference properties of parsed front matter; messages start with path."""
     errors = [f"{path}: missing property '{key}'" for key in REQUIRED if props.get(key) in (None, "")]
     if errors:
         return errors

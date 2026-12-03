@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from lint.references import check_note, main
+from lint.references import check_note, check_props, main
 
 VALID = """---
 type: "[[Reference]]"
@@ -94,3 +94,9 @@ def test_main_exit_codes(tmp_path):
     bad = write(tmp_path, "no front matter\n", "bad.md")
     assert main([str(good)]) == 0
     assert main([str(good), str(bad)]) == 1
+
+
+def test_check_props_without_file():
+    errors = check_props({"type": "[[Reference]]", "title": "T", "url": "ftp://x", "tier": "primary",
+                          "verified": True, "checked": "2026-12-03"}, "proposed.md")
+    assert errors == ["proposed.md: url must start with http:// or https://"]
