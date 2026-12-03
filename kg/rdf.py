@@ -23,6 +23,7 @@ PREFIXES: dict[str, str] = {
     "prov": "http://www.w3.org/ns/prov#",
     "schema": "https://schema.org/",
     "bibo": "http://purl.org/ontology/bibo/",
+    "cito": "http://purl.org/spar/cito/",
     "kb": BASE,
 }
 ID_PATTERN = re.compile(r'[^\s#/?%<>"{}|\\^`\[\]]+')

@@ -270,6 +270,19 @@ def test_declared_property_iri_override(tmp_path):
     assert not list(result.graph.triples((DCTERMS.title, None, None)))
 
 
+CITO = Namespace("http://purl.org/spar/cito/")
+
+
+def test_cites_maps_to_cito(tmp_path):
+    result = vault(tmp_path, base_files(**{
+        "ontology/properties/cites.md": '---\ntype: property\nid: cites\ncomment: 인용\niri: "cito:cites"\n---\n',
+        "entities/a.md": entity("a", 'cites: ["[[src]]"]\n'),
+    }))
+    assert result.errors == []
+    assert (KB.a, CITO.cites, KB.src) in result.graph
+    assert not list(result.graph.triples((CITO.cites, None, None)))
+
+
 def test_property_typing(tmp_path):
     def prop(id_, extra=""):
         return f"---\ntype: property\nid: {id_}\ncomment: x\n{extra}---\n"

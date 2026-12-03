@@ -68,7 +68,7 @@ Add a top-level folder only for a new kind of material, never as a bucket (`misc
 
 Notes are the source of truth; `kg/` turns them into RDF. Base IRI
 `https://ontology-of-ontologies.example/` (prefix `kb:`). Known prefixes: rdf, rdfs, owl, xsd, skos,
-dcterms, prov, schema, bibo.
+dcterms, prov, schema, bibo, cito.
 
 - A note is in the graph if and only if its front matter has `type`. Notes under `templates/`,
   `docs/` and `inbox/` never are.
