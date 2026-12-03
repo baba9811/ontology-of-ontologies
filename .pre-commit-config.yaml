@@ -46,5 +46,5 @@ repos:
         name: lint/ and kg/ tests
         entry: uv run pytest lint kg -q
         language: system
-        files: ^(lint/|kg/|pyproject\.toml$|uv\.lock$)
+        files: ^(lint/|kg/|conftest\.py$|pyproject\.toml$|uv\.lock$)
         pass_filenames: false
