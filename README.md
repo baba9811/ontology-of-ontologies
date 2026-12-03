@@ -32,9 +32,11 @@ uv run python -m kg find sparql         # nodes by label, alias, id or file name
 uv run python -m kg describe kb:sparql  # one node's facts and sources
 uv run python -m kg graph kb:sparql     # Mermaid diagram with relation names on the arcs
 uv run python -m kg query 'SELECT ?s ?label WHERE { ?s a kb:Standard ; rdfs:label ?label }'
+uv run python -m kg write changes.json --dry-run  # validate a change set and show its diff
 ```
 
-Queries are read-only and local-only. The same reads are an MCP server,
+Queries are read-only and local-only. `kg write` adds or changes notes only when the whole vault
+then passes the commit checks, all files or none. The same reads and the write are an MCP server,
 `uv run python -m kg.server`, registered for Claude Code in [.mcp.json](.mcp.json).
 
 ## Layout

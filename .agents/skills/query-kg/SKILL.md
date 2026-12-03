@@ -5,8 +5,8 @@ description: Use when answering any question from the vault's knowledge graph â€
 
 # Answer a question from the knowledge graph
 
-Read the graph through its five read tools. Never edit notes while answering. Writes go
-through [`ingest-source`](../ingest-source/SKILL.md).
+Read the graph through its six read tools. Never edit notes while answering â€” and never call
+the server's `write` tool here. Writes go through [`ingest-source`](../ingest-source/SKILL.md).
 
 ## Tools
 

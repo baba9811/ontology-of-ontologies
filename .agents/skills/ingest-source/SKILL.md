@@ -12,32 +12,38 @@ the order of work.
 
 - Never write a fact from memory. Every entity, relation and attribute comes from the source
   you opened, and the entity note links to that source's reference note in `sources`.
-- Before creating any entity, search existing notes by file name, `aliases` and `id`, ignoring
-  case. Merge into a match instead of creating a near-duplicate.
+- Write notes through the `write` tool of the `ontology-kg` MCP server, or
+  `uv run python -m kg write CHANGES.json` when it is not connected: one change set per source,
+  `dry_run` / `--dry-run` first. It writes nothing unless the whole vault then passes
+  `kg check`, and returns every problem at once — fix them and resend. Edit Markdown by hand
+  only for what `write` does not do (renaming, deleting), then run `kg check`.
+- Before creating any entity, run `find` on its name and aliases. `write` refuses an exact
+  same-kind duplicate and lists near matches under `similar`. Merge into a match instead of
+  creating a near-duplicate.
 - Before creating a key, read the `comment` of every note in `ontology/properties/`. Reuse a
   property whose definition fits, even if its name differs from the source's wording.
 - A new property note needs a `comment` that defines it, and a `range` when it is clear.
-- Use the templates: `class-note`, `property-note`, `entity-note`, `reference-note`. They set
-  `id` to the note name; never edit `id` afterwards.
+- `write` sets `id` to the note name (and `type` of class and property notes); by hand, the
+  templates `class-note`, `property-note`, `entity-note`, `reference-note` do. Never change `id`.
 - Property values link with quoted wikilinks (`"[[w3c]]"`); body text links with relative
   Markdown links.
 - Raw files stay in `inbox/` (git-ignored). Never move a raw paper or PDF into a tracked folder.
 
 ## Steps
 
-1. **Reference.** Open the source. Write or update its reference note under
-   `references/<group>/` from `templates/reference-note.md`, with `verified` and `checked`
-   set from what you actually opened.
+1. **Reference.** Open the source. Create or update its reference note (`create: reference`,
+   `group`), with `verified` and `checked` set from what you actually opened.
 2. **Candidates.** List the entities, relations and attributes the source states, each with
    the sentence that supports it.
 3. **Entities.** Match each candidate against existing notes (name, `aliases`, `id`). Merge
-   into a match; otherwise create a note in `entities/` from `entity-note`, with `type`
-   linking to a class note. A new class gets a note in `ontology/classes/` from `class-note`.
+   into a match; otherwise create an entity (`create: entity`) whose `type` links to a class
+   note. A new class is a `create: class` change in the same set.
 4. **Relations and attributes.** Match each against existing property notes by their
-   `comment`. Reuse one if it fits. Otherwise create a property note from `property-note`
-   with a definition — or, for a one-off, write the key undeclared and leave it to the report.
-5. **Write.** Add the values to the entity notes, with `sources` linking to the reference note
-   from step 1. Quote strings YAML would read as numbers or dates (`version: "1.1"`).
+   `comment`. Reuse one if it fits. Otherwise add a `create: property` change with a
+   definition — or, for a one-off, write the key undeclared and leave it to the report.
+5. **Write.** Put the reference, entities, classes, properties and values from steps 1–4 in one
+   change set; every entity change carries `source` (the reference note from step 1), which
+   `write` adds to `sources`. Write the body too (`근거:` line with relative links).
 6. **Citations.** Facts live on the citing paper's reference note as
    [`cites`](../../../ontology/properties/cites.md), one link per vault reference its reference
    list contains. A reference-list entry identifies a vault reference note when:
@@ -62,6 +68,10 @@ the order of work.
      papers. It only knows citations whose reference entries carry identifiers, so a vault
      paper missing from its answer may still cite the source. Add a link only after reading
      the candidate paper's actual reference entry.
+
+   Write each link as an update of the citing note: `{"note": "<citing>", "add": {"cites":
+   ["[[<cited>]]"]}}`. An incoming link updates another paper's note, so give it its own
+   change in the same set.
 7. **Check and report.** Run:
 
    ```bash

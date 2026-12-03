@@ -20,7 +20,7 @@ hand the owner a manual check (open Obsidian, look at a graph). Obsidian is an o
 | `entities/` | Entity notes, one thing per note, and `entities.base`. |
 | `ontology/` | Schema notes in `classes/` and `properties/`, SPARQL examples in `queries/`, SHACL shapes in `shapes/`, hand-written Turtle modules, `schema.base`. |
 | `templates/` | Obsidian templates: `reference-note`, `class-note`, `property-note`, `entity-note`. |
-| `kg/` | Notes → RDF converter, its CLI and the read-only MCP server (Python, run with `uv`). |
+| `kg/` | Notes → RDF converter, its CLI and the MCP server: six reads and one validated write (Python, run with `uv`). |
 | `lint/` | Commit-time check code and its tests (Python, run with `uv`). |
 | `inbox/` | Raw sources (papers, PDFs) waiting to be ingested. Git-ignored except `.gitkeep`. |
 | `.obsidian/` | Shared vault settings. Per-device `workspace*.json` is git-ignored. |
@@ -136,11 +136,35 @@ lets agents run `base:query`, `unresolved` and `eval` against the open vault.
 | `uv run python -m kg graph [REF]` | Mermaid diagram of relations, arcs named by note key (`publishedBy`, `sources`); `--depth N` around REF, or every relation. |
 | `uv run python -m kg query QUERY_OR_FILE` | Read-only, local-only SPARQL (no Update, `SERVICE`, `FROM`, `GRAPH`); known prefixes need no `PREFIX`; graph lookups stop after `--timeout` seconds (default 10). |
 | `uv run python -m kg examples` | Example questions in `ontology/queries/`. Each `.rq` starts with `# question:` and must return rows — `kg check` and the commit hook run them. |
-| `uv run pytest lint kg -q` | Tests for the check, converter and read code. |
+| `uv run python -m kg write CHANGES.json` | Creates or updates notes from a JSON list of changes, only if the whole vault then passes `kg check` — all files or none; `--dry-run` shows the diff. See [Writing notes](#writing-notes). |
+| `uv run pytest lint kg -q` | Tests for the check, converter, read and write code. |
 
-Read commands print YAML; add `--json` for JSON. The same reads are an MCP server,
+Read commands print YAML; add `--json` for JSON. The same reads and `write` are an MCP server,
 `uv run python -m kg.server` (stdio), registered for Claude Code in `.mcp.json` — Claude Code
 asks once to approve it.
+
+## Writing notes
+
+Add and change notes with `write` (MCP) or `kg write` (CLI) rather than by hand. One call takes a
+list of changes:
+
+| Field | Meaning |
+| --- | --- |
+| `note` | A new note's name (it becomes `id` and file name), or an existing note's name |
+| `create` | `reference`, `entity`, `class` or `property`; omit to update |
+| `group` | Folder under `references/` (reference create only) |
+| `set` / `add` / `remove` | Replace keys (`null` deletes), add list values, remove list values |
+| `source` | Reference note backing an entity's new facts; added to `sources` |
+| `body` | The whole body; omit on update to keep it |
+
+The tool derives the path from kind and name, rewrites only the touched front-matter keys, and
+writes nothing unless the whole vault then passes `kg check`. It also refuses notes outside
+`references/<group>/`, `entities/`, `ontology/classes/` and `ontology/properties/`; an `id`
+change; entity facts without `source`; a `type` that is empty or not class links; a name,
+alias, title, DOI or URL already used by a note of the same kind (other matches come back as
+`similar`); `[[wikilinks]]` or broken links in the body; and personal-data or secret patterns.
+It never deletes, renames, stages or commits: `git add` created notes before committing.
+markdownlint, lychee and gitleaks still run only at commit.
 
 ## Privacy
 
