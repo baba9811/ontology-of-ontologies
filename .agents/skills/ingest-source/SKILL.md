@@ -40,21 +40,28 @@ the order of work.
    from step 1. Quote strings YAML would read as numbers or dates (`version: "1.1"`).
 6. **Citations.** Facts live on the citing paper's reference note as
    [`cites`](../../../ontology/properties/cites.md), one link per vault reference its reference
-   list contains.
+   list contains. A reference-list entry identifies a vault reference note when:
+   - the DOI or arXiv id is the same;
+   - the URL is the same, ignoring scheme, `www.` and a trailing slash; a W3C `w3.org/TR/` URL
+     matches by shortname, dated or not, and the version lives in the shortname
+     (`rdf11-concepts` is not `rdf12-concepts`), so an undated `TR/<shortname>/` URL matches
+     the note with that same URL;
+   - or the title is the same, ignoring case and punctuation, and so is the first author's
+     surname when both the entry and the note list authors. A note without `authors` matches
+     on its full title alone if nothing in the entry contradicts it; a short name (one or two
+     words, like a tool's) counts only as the entry's own title, never inside a URL or another
+     work's title.
+
+   A different spec version or book edition is a different document; a preprint and its
+   published version are the same paper. No link for an entry that fits two notes or none,
+   and never from a paper to itself.
    - Outgoing: for a new paper, read its reference list (Crossref `reference` field, else the
-     PDF's reference section) and link each entry that identifies a vault reference: same DOI,
-     same arXiv id, same URL, same W3C `TR/` shortname, or the same title with the same first
-     author. A note without `authors` matches on its full title alone, and a short name (one or
-     two words, like a tool's) only as a reference-list entry's own title, never inside a URL
-     or another work's title. A different version or edition is a different document; a
-     preprint and its published version are the same paper. An entry that fits two notes, or
-     none, gets no link.
+     PDF's reference section) and link each entry that identifies a vault reference.
    - Incoming: for a new source with a DOI, query
-     `https://api.opencitations.net/index/v2/citations/doi:<doi>` and, for each vault paper it
-     names, read that paper's actual reference entry before adding the link. A vault paper
-     counts as checked only if `https://api.opencitations.net/index/v2/reference-count/doi:<doi>`
-     returns a count above 0; a paper without a DOI, or whose reference list OpenCitations does
-     not hold, is unchecked.
+     `https://api.opencitations.net/index/v2/citations/doi:<doi>` to find candidate citing
+     papers. It only knows citations whose reference entries carry identifiers, so a vault
+     paper missing from its answer may still cite the source. Add a link only after reading
+     the candidate paper's actual reference entry.
 7. **Check and report.** Run:
 
    ```bash
@@ -66,5 +73,5 @@ the order of work.
    (`git add`) before the owner commits. Then tell the owner, in a short list: what was added, what was merged
    into existing notes, which properties were newly declared, and which keys were left
    undeclared (the `undeclared key` lines in the report) and why, which `cites` links were
-   added, and every vault paper left unchecked for citing the new source (all of them when the
-   source has no DOI).
+   added, and which vault papers had their reference lists read for the new source — every other
+   vault paper is unchecked for citing it.

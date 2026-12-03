@@ -1,6 +1,8 @@
 # question: 방법론·표준·도구의 근거 문서를 인용하는 논문은?
-SELECT ?entity ?entityLabel ?paper ?paperTitle WHERE {
-  ?entity prov:wasDerivedFrom ?source ;
+SELECT DISTINCT ?entity ?entityLabel ?paper ?paperTitle WHERE {
+  VALUES ?class { kb:Methodology kb:Standard kb:Tool }
+  ?entity a ?class ;
+          prov:wasDerivedFrom ?source ;
           rdfs:label ?entityLabel .
   ?paper a kb:Paper ;
          cito:cites ?source ;
