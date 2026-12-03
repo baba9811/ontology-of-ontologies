@@ -1,6 +1,6 @@
 import pytest
 
-from kg.write import Change, WriteError, find_sensitive, propose
+from kg.write import Change, WriteError, check, find_sensitive, propose
 
 
 @pytest.mark.parametrize("text, name", [
@@ -135,3 +135,100 @@ def test_templates_note_not_writable(rich_vault):
 def test_all_problems_reported_at_once(rich_vault):
     problems = refused(rich_vault, Change(note="w3c", set={"id": "x"}), Change(note="Bad Name", create="class"))
     assert len(problems) >= 2
+
+
+# ---- check: 겹친 볼트 전체 검사 ----
+
+REF = {"title": "New Source", "url": "https://new.example.org/", "tier": "primary", "verified": True,
+       "checked": "2026-12-03"}
+
+
+def check_refused(root, *changes) -> str:
+    with pytest.raises(WriteError) as info:
+        check(root, list(changes))
+    return str(info.value)
+
+
+def test_duplicate_same_kind_refused(rich_vault):
+    error = check_refused(rich_vault, Change(note="sparql-2", create="entity",
+                                             set={"type": "[[Standard]]", "label": "SPARQL"}, source="[[src]]"))
+    assert "entities/sparql.md" in error
+
+
+def test_duplicate_within_one_set_refused(rich_vault):
+    error = check_refused(
+        rich_vault,
+        Change(note="aa-one", create="entity", set={"type": "[[Standard]]", "label": "Same"}, source="[[src]]"),
+        Change(note="aa-two", create="entity", set={"type": "[[Standard]]", "label": "same"}, source="[[src]]"),
+    )
+    assert "aa-one" in error and "aa-two" in error
+
+
+def test_duplicate_other_kind_is_similar(rich_vault):
+    p = check(rich_vault, [Change(note="source-title-tool", create="entity",
+                                  set={"type": "[[Standard]]", "label": "Source Title"}, source="[[src]]")])
+    assert {"note": "references/src.md", "label": "Source Title", "matched": "title"} in p.similar
+
+
+def test_reference_duplicate_by_url(rich_vault):
+    (rich_vault / "references/standards").mkdir(parents=True)
+    error = check_refused(rich_vault, Change(note="src-copy", create="reference", group="standards",
+                                             set={**REF, "url": "http://www.example.org/src/"}))
+    assert "references/src.md" in error
+
+
+def test_reference_properties_checked(rich_vault):
+    (rich_vault / "references/standards").mkdir(parents=True)
+    error = check_refused(rich_vault, Change(note="new-source", create="reference", group="standards",
+                                             set={k: v for k, v in REF.items() if k != "tier"}))
+    assert "missing property 'tier'" in error
+
+
+def test_sensitive_value_refused_without_echo(rich_vault):
+    error = check_refused(rich_vault, Change(note="w3c", add={"aliases": ["a.b@example.org"]}, source="[[src]]"))
+    assert "email address" in error and "a.b@example.org" not in error
+
+
+def test_body_wikilink_and_broken_link(rich_vault):
+    error = check_refused(rich_vault, Change(note="w3c", body="See [[sparql]] and [x](../entities/gone.md)"))
+    assert "wikilink" in error and "gone.md" in error
+
+
+def test_body_link_to_note_created_in_same_set(rich_vault):
+    check(rich_vault, [
+        Change(note="new-thing", create="entity", set={"type": "[[Standard]]"}, source="[[src]]"),
+        Change(note="w3c", body="[new](new-thing.md)"),
+    ])
+
+
+def test_type_link_must_be_class(rich_vault):
+    error = check_refused(rich_vault, Change(note="new-thing", create="entity", set={"type": "[[w3c]]"},
+                                             source="[[src]]"))
+    assert "not a class" in error
+
+
+def test_graph_error_refused(rich_vault):
+    error = check_refused(rich_vault, Change(note="w3c", set={"publishedBy": "[[nowhere]]"}, source="[[src]]"))
+    assert "dangling link: nowhere" in error
+
+
+def test_example_query_breakage_refused(rich_vault):
+    error = check_refused(
+        rich_vault,
+        Change(note="sparql", set={"type": "[[Organization]]"}, source="[[src]]"),
+        Change(note="개념", set={"type": "[[Organization]]"}, source="[[src]]"),
+    )
+    assert "returns no rows" in error
+
+
+def test_new_class_and_entity_in_one_set(rich_vault):
+    p = check(rich_vault, [
+        Change(note="Tool", create="class", set={"comment": "도구"}),
+        Change(note="rdf-tool", create="entity", set={"type": "[[Tool]]"}, source="[[src]]"),
+    ])
+    assert set(p.texts) == {"ontology/classes/Tool.md", "entities/rdf-tool.md"}
+
+
+def test_warnings_mention_touched_notes(rich_vault):
+    p = check(rich_vault, [Change(note="w3c", set={"foundedIn": 1994}, source="[[src]]")])
+    assert any("foundedIn" in w for w in p.warnings)

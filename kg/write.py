@@ -1,7 +1,9 @@
 """Validated writes: apply a change set of note creations and key edits only if the whole vault stays clean."""
 
 import bisect
+import posixpath
 import re
+import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal
@@ -9,8 +11,24 @@ from typing import Any, Literal
 import yaml
 from pydantic import BaseModel, Field
 
-from kg.notes import DELETE, Note, Vault, join_note, load_vault, parse_link, patch_front_matter, split_note
+from kg.notes import (
+    _MARKDOWN,
+    _SCHEME,
+    DELETE,
+    Note,
+    Vault,
+    join_note,
+    load_vault,
+    parse_link,
+    patch_front_matter,
+    prop,
+    read_front_matter,
+    split_note,
+)
 from kg.rdf import ID_PATTERN
+from kg.shapes import validate
+from kg.sparql import check_examples
+from lint.references import check_props
 
 # 이름·값 노출 없이 패턴 이름만 보고 — 사람 이름은 못 잡음
 SENSITIVE = (
@@ -297,3 +315,128 @@ def propose(root: Path, changes: list[Change]) -> Proposal:
     if problems:
         raise WriteError(problems)
     return Proposal(texts, originals)
+
+
+# ---- 겹친 볼트 전체 검사 ----
+
+
+def _norm(text) -> str:
+    return unicodedata.normalize("NFC", str(text)).casefold().strip()
+
+
+def _kind_of(path: str) -> str | None:
+    return next((k for k, folder in FOLDERS.items() if path.startswith(folder + "/")), None)
+
+
+def _names(name: str, front: dict) -> list[tuple[str, str]]:
+    """(field, normalized text) a note can be found by: file name, id, label, title, aliases."""
+    fields = [("file", name), ("id", prop(front, "id")), ("label", prop(front, "label")),
+              ("title", prop(front, "title"))]
+    fields += [("alias", a) for a in _items(prop(front, "aliases"))]
+    return [(f, _norm(v)) for f, v in fields if isinstance(v, (str, int)) and _norm(v)]
+
+
+def _url(value) -> str:
+    text = _norm(value)
+    text = re.sub(r"^https?://", "", text).removeprefix("www.")
+    return text.rstrip("/")
+
+
+def _doi(value) -> str:
+    return re.sub(r"^https?://(dx\.)?doi\.org/", "", _norm(value))
+
+
+def _strings(value):
+    if isinstance(value, list):
+        for item in value:
+            yield from _strings(item)
+    elif isinstance(value, str):
+        yield value
+
+
+def _sensitive(changes: list[Change]) -> list[str]:
+    problems = []
+    for change in changes:
+        texts = [*_strings(list(change.set.values())), *_strings(list(change.add.values())), change.body or ""]
+        found = sorted({name for text in texts for name in find_sensitive(text)})
+        problems += [f"{change.note}: looks like personal data or a secret ({name}) — remove it" for name in found]
+    return problems
+
+
+def _duplicates(vault: Vault, proposal: Proposal, changes: list[Change], problems: list[str]) -> None:
+    created = [(c, p) for c, p in zip(changes, proposal.texts) if c.create]
+    existing = [(n.path, _kind_of(n.path), n.front, _names(n.name, n.front)) for n in vault.graph_notes()]
+    existing = [e for e in existing if e[1]]
+    for change, path in created:
+        front = read_front_matter(proposal.texts[path])
+        mine = {text for _, text in _names(change.note, front)}
+        others = existing + [(p, c.create, read_front_matter(proposal.texts[p]),
+                              _names(c.note, read_front_matter(proposal.texts[p])))
+                             for c, p in created if p != path]
+        for other_path, kind, other_front, names in others:
+            hit = next(((f, text) for f, text in names if text in mine), None)
+            if hit and kind == change.create:
+                problems.append(f"{change.note}: same name as {other_path} ({hit[0]} {hit[1]!r}) — "
+                                "update that note instead, or name it apart")
+                continue
+            if change.create == "reference" and kind == "reference":
+                for key, norm in (("doi", _doi), ("url", _url)):
+                    a, b = prop(front, key), prop(other_front, key)
+                    if a and b and norm(a) == norm(b):
+                        problems.append(f"{change.note}: same {key} as {other_path} — update that note instead")
+            partial = hit or next(((f, text) for f, text in names for m in mine
+                                   if min(len(text), len(m)) >= 4 and (text in m or m in text)), None)
+            if partial and len(proposal.similar) < 10:
+                label = prop(other_front, "label") or prop(other_front, "title") or posixpath.basename(other_path)[:-3]
+                proposal.similar.append({"note": other_path, "label": label, "matched": partial[0]})
+
+
+def _links(root: Path, path: str, body: str, texts: dict[str, str]) -> list[str]:
+    problems = []
+    if "[[" in body:
+        problems.append(f"{path}: body has a [[wikilink]] — use a relative Markdown link")
+    for match in _MARKDOWN.finditer(body):
+        target = match.group(1).strip("<>")
+        if _SCHEME.match(target) or target.startswith("#"):
+            continue
+        rel = posixpath.normpath(posixpath.join(posixpath.dirname(path), target.split("#", 1)[0]))
+        if rel not in texts and not (root / rel).exists():
+            problems.append(f"{path}: body link {target} points to no file")
+    return problems
+
+
+def check(root: Path, changes: list[Change]) -> Proposal:
+    """propose plus every vault-wide check; WriteError lists all problems found."""
+    root = Path(root)
+    problems = _sensitive(changes)
+    try:
+        proposal = propose(root, changes)
+    except WriteError as exc:
+        raise WriteError(problems + exc.problems) from None
+    if problems:
+        raise WriteError(problems)
+
+    _duplicates(load_vault(root), proposal, changes, problems)
+    overlay = load_vault(root, overlay=proposal.texts)
+    by_path = {n.path: n for n in overlay.notes}
+    for change, path in zip(changes, proposal.texts):
+        note = by_path[path]
+        if _kind_of(path) in ("entity", "reference"):
+            for item in _items(prop(note.front, "type")):
+                link = parse_link(item)
+                found = overlay.resolve(link, note) if link else None
+                if not isinstance(found, Note) or found.kind != "class":
+                    problems.append(f"{change.note}: type {item!r} is not a class note")
+        if change.body is not None:
+            problems += _links(root, path, split_note(proposal.texts[path])[2], proposal.texts)
+        if path.startswith("references/"):
+            problems += check_props(note.front, path)
+    if problems:
+        raise WriteError(problems)
+
+    built = validate(root, overlay=proposal.texts)
+    errors = built.errors or check_examples(built.graph, root)
+    if errors:
+        raise WriteError([f"vault check: {e}" for e in errors])
+    proposal.warnings = [w for w in built.warnings if any(path in w for path in proposal.texts)]
+    return proposal
