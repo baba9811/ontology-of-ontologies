@@ -30,6 +30,8 @@ repos:
         entry: npx --yes markdownlint-cli2@0.24.2
         language: system
         types: [markdown]
+        # one process — parallel npx installs into one cold _npx cache dir race (ERR_MODULE_NOT_FOUND)
+        require_serial: true
       - id: reference-properties
         name: reference note properties
         entry: uv run python -m lint.references
