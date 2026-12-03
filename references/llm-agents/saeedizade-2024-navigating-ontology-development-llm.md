@@ -25,6 +25,8 @@ uses:
   - "[[competency-question]]"
   - "[[turtle]]"
   - "[[sparql]]"
+cites:
+  - "[[babaei-giglou-2023-llms4ol]]"
 ---
 
 LLM 의 요구사항 → OWL 온톨로지 제안 능력을 프롬프트 기법별로 비교한 ESWC 2024 논문.

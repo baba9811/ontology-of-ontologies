@@ -28,6 +28,7 @@ uses:
   - "[[competency-question]]"
   - "[[large-language-model]]"
 cites:
+  - "[[babaei-giglou-2023-llms4ol]]"
   - "[[qiang-2025-agent-om]]"
 ---
 

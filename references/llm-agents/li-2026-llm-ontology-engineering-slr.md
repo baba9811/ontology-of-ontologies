@@ -21,6 +21,7 @@ tags:
 subject:
   - "[[ontology-engineering]]"
 cites:
+  - "[[babaei-giglou-2023-llms4ol]]"
   - "[[lippolis-2025-ontology-generation-llm]]"
   - "[[noy-mcguinness-ontology-development-101]]"
   - "[[poveda-villalon-2014-oops]]"

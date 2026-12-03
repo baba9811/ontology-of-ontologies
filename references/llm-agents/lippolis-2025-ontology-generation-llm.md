@@ -29,6 +29,7 @@ uses:
   - "[[large-language-model]]"
   - "[[competency-question]]"
 cites:
+  - "[[babaei-giglou-2023-llms4ol]]"
   - "[[poveda-villalon-2014-oops]]"
   - "[[saeedizade-2024-navigating-ontology-development-llm]]"
 ---

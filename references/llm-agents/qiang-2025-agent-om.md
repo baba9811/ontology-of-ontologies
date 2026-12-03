@@ -23,6 +23,7 @@ subject:
 uses:
   - "[[large-language-model]]"
 cites:
+  - "[[babaei-giglou-2023-llms4ol]]"
   - "[[zhang-2024-ontochat]]"
 ---
 

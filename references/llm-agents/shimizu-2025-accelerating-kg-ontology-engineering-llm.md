@@ -23,6 +23,7 @@ subject:
   - "[[ontology-matching]]"
   - "[[kg-construction]]"
 cites:
+  - "[[babaei-giglou-2023-llms4ol]]"
   - "[[pan-2024-unifying-llm-kg-roadmap]]"
 ---
 

@@ -26,6 +26,7 @@ uses:
   - "[[competency-question]]"
   - "[[large-language-model]]"
 cites:
+  - "[[babaei-giglou-2023-llms4ol]]"
   - "[[li-2026-llm-ontology-engineering-slr]]"
   - "[[lippolis-2025-ontology-generation-llm]]"
   - "[[poveda-villalon-2014-oops]]"
