@@ -178,12 +178,14 @@ def _kind(path: str, front: dict) -> str | None:
     return "entity"
 
 
-def load_vault(root: Path, tracked_only: bool = False) -> Vault:
+def load_vault(root: Path, tracked_only: bool = False, overlay: dict[str, str] | None = None) -> Vault:
+    """Notes on disk; overlay maps vault paths to text that replaces or adds a note in memory only."""
     root = Path(root)
+    overlay = overlay or {}
     notes, errors = [], []
-    for path in vault_files(root, ".md", tracked_only):
+    for path in sorted({*vault_files(root, ".md", tracked_only), *overlay}):
         try:
-            text = (root / path).read_text(encoding="utf-8")
+            text = overlay[path] if path in overlay else (root / path).read_text(encoding="utf-8")
         except UnicodeDecodeError:
             text = None
         front = read_front_matter(text) if text is not None else "not UTF-8 text"

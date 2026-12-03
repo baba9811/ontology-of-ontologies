@@ -417,9 +417,9 @@ class _Converter:
             self.graph += module
 
 
-def build(root: Path, tracked_only: bool = False) -> Build:
+def build(root: Path, tracked_only: bool = False, overlay: dict[str, str] | None = None) -> Build:
     root = Path(root)
-    vault = load_vault(root, tracked_only)
+    vault = load_vault(root, tracked_only, overlay)
     converter = _Converter(vault)
     converter.assign_iris()
     for note in vault.graph_notes():

@@ -167,3 +167,15 @@ def test_type_key_case_ignored(tmp_path):
     write(tmp_path, "ontology/classes/B.md", "---\nTYPE: class\n---\n")
     kinds = {n.path: n.kind for n in load_vault(tmp_path).notes}
     assert kinds == {"entities/a.md": "entity", "ontology/classes/B.md": "class"}
+
+
+def test_overlay_adds_and_replaces_notes(make_vault):
+    root = make_vault()
+    vault = load_vault(root, overlay={
+        "entities/new.md": '---\ntype: "[[Standard]]"\nid: new\n---\n',
+        "entities/개념.md": '---\ntype: "[[Standard]]"\nid: 개념\nlabel: 바뀜\n---\n',
+    })
+    by_path = {n.path: n for n in vault.notes}
+    assert by_path["entities/new.md"].kind == "entity"
+    assert by_path["entities/개념.md"].front["label"] == "바뀜"
+    assert not (root / "entities/new.md").exists()

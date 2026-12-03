@@ -5,6 +5,7 @@ from rdflib.compare import isomorphic
 from rdflib.namespace import DCTERMS, OWL, PROV, RDF, RDFS, SKOS
 
 from kg.rdf import BASE, KB, build
+from kg.shapes import validate
 
 SCHEMA = Namespace("https://schema.org/")
 # rdflib 의 XSD DefinedNamespace 는 pytest 수집 시 경고 유발 — 일반 Namespace 로 대체
@@ -499,3 +500,10 @@ def test_list_iri_and_iri_reject_unsafe_iris(tmp_path):
     })
     assert has_error(result, "bad.md", "listIri", "cannot expand")
     assert has_error(result, "worse.md", "iri", "cannot expand")
+
+
+def test_validate_sees_overlay_errors(make_vault):
+    root = make_vault()
+    bad = '---\ntype: "[[Standard]]"\nid: bad\nsources: ["[[nowhere]]"]\n---\n'
+    assert any("dangling link: nowhere" in e for e in validate(root, overlay={"entities/bad.md": bad}).errors)
+    assert validate(root).errors == []

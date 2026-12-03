@@ -9,10 +9,10 @@ from kg.notes import vault_files
 from kg.rdf import Build, build
 
 
-def validate(root: Path, tracked_only: bool = False) -> Build:
+def validate(root: Path, tracked_only: bool = False, overlay: dict[str, str] | None = None) -> Build:
     """Build the graph; shape parse errors and SHACL violations join its errors."""
     root = Path(root)
-    result = build(root, tracked_only)
+    result = build(root, tracked_only, overlay)
     shapes = Graph()
     for rel in vault_files(root, ".ttl", tracked_only):
         if not rel.startswith("ontology/shapes/"):
