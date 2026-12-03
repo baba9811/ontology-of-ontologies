@@ -2,8 +2,18 @@ import subprocess
 from pathlib import Path
 
 import pytest
+import yaml
 
-from kg.notes import LinkRef, load_vault, parse_link, read_front_matter
+from kg.notes import (
+    DELETE,
+    LinkRef,
+    join_note,
+    load_vault,
+    parse_link,
+    patch_front_matter,
+    read_front_matter,
+    split_note,
+)
 
 
 def write(root: Path, rel: str, text: str) -> Path:
@@ -179,3 +189,38 @@ def test_overlay_adds_and_replaces_notes(make_vault):
     assert by_path["entities/new.md"].kind == "entity"
     assert by_path["entities/개념.md"].front["label"] == "바뀜"
     assert not (root / "entities/new.md").exists()
+
+
+FRONT = 'type: "[[Standard]]"\nid: x\naliases:\n  - "A"\nsources: ["[[src]]"]\nyear: 2017\n'
+
+
+def test_patch_replaces_only_touched_block():
+    out = patch_front_matter(FRONT, {"sources": ["[[src]]", "[[other]]"]})
+    assert out == 'type: "[[Standard]]"\nid: x\naliases:\n  - "A"\nsources:\n  - "[[src]]"\n  - "[[other]]"\nyear: 2017\n'
+
+
+def test_patch_appends_new_key_and_deletes():
+    out = patch_front_matter(FRONT, {"publishedBy": "[[w3c]]", "ALIASES": DELETE})
+    assert out == 'type: "[[Standard]]"\nid: x\nsources: ["[[src]]"]\nyear: 2017\npublishedBy: "[[w3c]]"\n'
+
+
+def test_patch_into_empty_front_matter():
+    out = patch_front_matter("", {"type": "[[Standard]]", "id": "x", "year": 2017, "verified": True, "tags": []})
+    assert out == 'type: "[[Standard]]"\nid: "x"\nyear: 2017\nverified: true\ntags: []\n'
+
+
+@pytest.mark.parametrize("text", ["1.1", "2026-12-03", "yes", "null", 'say "hi"', "a: b", "#tag", "한글", ""])
+def test_strings_round_trip(text):
+    out = patch_front_matter("id: x\n", {"v": text, "vs": [text]})
+    assert yaml.safe_load(out) == {"id": "x", "v": text, "vs": [text]}
+
+
+def test_split_and_join_keep_bom_and_body():
+    text = "﻿---\nid: x\n---\n\n본문\n"
+    assert split_note(text) == ("﻿", "id: x\n", "\n본문\n")
+    assert join_note(*split_note(text)) == text
+
+
+def test_split_needs_closed_front_matter():
+    with pytest.raises(ValueError):
+        split_note("---\nid: x\n")

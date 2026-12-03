@@ -204,3 +204,103 @@ def load_vault(root: Path, tracked_only: bool = False, overlay: dict[str, str] |
         if len(same) > 1:
             errors.append(f"duplicate note name '{same[0].name}': {', '.join(n.path for n in same)}")
     return Vault(root, notes, errors)
+
+
+# ---- 노트 쓰기: front matter 를 키 블록 단위로 패치 ----
+
+DELETE = object()  # patch_front_matter 에서 키 삭제 표시
+_KEY_LINE = re.compile(r"([^\s#\-][^:\n]*):(?=\s|$)")
+
+
+class _Key(str):
+    """Mapping key, emitted plain while string values are double-quoted."""
+
+
+class _Dumper(yaml.SafeDumper):
+    def increase_indent(self, flow=False, indentless=False):
+        # Obsidian 처럼 목록을 두 칸 들여 씀
+        return super().increase_indent(flow, False)
+
+    def ignore_aliases(self, data):
+        return True
+
+
+_Dumper.add_representer(str, lambda d, text: d.represent_scalar("tag:yaml.org,2002:str", text, style='"'))
+_Dumper.add_representer(_Key, lambda d, key: d.represent_scalar("tag:yaml.org,2002:str", str(key)))
+
+
+def dump_value(key: str, value) -> str:
+    """One front-matter block in vault style: strings quoted, block lists indented two spaces."""
+    return yaml.dump(
+        {_Key(key): value}, Dumper=_Dumper, allow_unicode=True, sort_keys=False,
+        default_flow_style=False, width=10**9,
+    )
+
+
+def split_note(text: str) -> tuple[str, str, str]:
+    """(BOM, front matter YAML between the --- lines, body)."""
+    bom = "﻿" if text.startswith("﻿") else ""
+    rest = text[len(bom):]
+    if not rest.startswith("---\n"):
+        raise ValueError("no YAML front matter")
+    closing = _CLOSING.search(rest, 4)
+    if closing is None:
+        raise ValueError("front matter is not closed with ---")
+    return bom, rest[4:closing.start()], rest[closing.end():]
+
+
+def join_note(bom: str, front_yaml: str, body: str) -> str:
+    return f"{bom}---\n{front_yaml}---\n{body}"
+
+
+def _blocks(front_yaml: str) -> list[tuple[str | None, str]]:
+    """Top-level key blocks; blank and comment lines stand alone so they survive a replace."""
+    blocks: list[list] = []
+    for line in front_yaml.splitlines(keepends=True):
+        match = _KEY_LINE.match(line)
+        if match:
+            blocks.append([match.group(1), line])
+        elif blocks and blocks[-1][0] is not None and line[:1] in (" ", "\t", "-"):
+            blocks[-1][1] += line
+        else:
+            blocks.append([None, line])
+    return [(key, text) for key, text in blocks]
+
+
+def patch_front_matter(front_yaml: str, updates: dict[str, object]) -> str:
+    """Rewrite only the blocks of the updated keys; DELETE drops a key, new keys go last."""
+    before = yaml.safe_load(front_yaml) if front_yaml.strip() else {}
+    if not isinstance(before, dict):
+        raise ValueError("front matter is not a mapping")
+    keys = [str(k) for k in before]
+
+    def existing(key: str) -> str | None:
+        if key in keys:
+            return key
+        return next((k for k in keys if k.casefold() == key.casefold()), None)
+
+    targets = {}  # 기존 철자 -> 새 값, 없던 키는 준 철자 그대로
+    for key, value in updates.items():
+        targets[existing(key) or key] = value
+    intended = {str(k): v for k, v in before.items()}
+    for key, value in targets.items():
+        if value is DELETE:
+            intended.pop(key, None)
+        else:
+            intended[key] = value
+
+    out = []
+    for key, text in _blocks(front_yaml):
+        if key is None or key not in targets:
+            out.append(text)
+        elif targets[key] is not DELETE:
+            out.append(dump_value(key, targets.pop(key)))
+        else:
+            targets.pop(key)
+    if out and not out[-1].endswith("\n"):
+        out[-1] += "\n"
+    out += [dump_value(key, value) for key, value in targets.items() if value is not DELETE]
+    result = "".join(out)
+    if (yaml.safe_load(result) if result.strip() else {}) != intended:
+        raise ValueError("patched front matter does not round-trip")
+    return result
