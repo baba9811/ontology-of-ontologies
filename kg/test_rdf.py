@@ -276,7 +276,8 @@ CITO = Namespace("http://purl.org/spar/cito/")
 def test_cites_maps_to_cito(tmp_path):
     result = vault(tmp_path, base_files(**{
         "ontology/properties/cites.md": '---\ntype: property\nid: cites\ncomment: 인용\niri: "cito:cites"\n---\n',
-        "entities/a.md": entity("a", 'cites: ["[[src]]"]\n'),
+        "ontology/classes/Paper.md": '---\ntype: class\nid: Paper\ncomment: 논문\nsubClassOf: "[[Reference]]"\n---\n',
+        "references/a.md": '---\ntype: ["[[Reference]]", "[[Paper]]"]\nid: a\ncites: ["[[src]]"]\n---\n',
     }))
     assert result.errors == []
     assert (KB.a, CITO.cites, KB.src) in result.graph
