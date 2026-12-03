@@ -157,12 +157,16 @@ list of changes:
 | `source` | Reference note backing an entity's new facts; added to `sources` |
 | `body` | The whole body; omit on update to keep it |
 
+Values are JSON: a `YYYY-MM-DD` string is written as a date (`checked`), and values compare by
+type, so `"1.1"` and `1.1` differ.
+
 The tool derives the path from kind and name, rewrites only the touched front-matter keys, and
 writes nothing unless the whole vault then passes `kg check`. It also refuses notes outside
 `references/<group>/`, `entities/`, `ontology/classes/` and `ontology/properties/`; an `id`
 change; entity facts without `source`; a `type` that is empty or not class links; a name,
 alias, title, DOI or URL already used by a note of the same kind (other matches come back as
 `similar`); `[[wikilinks]]` or broken links in the body; and personal-data or secret patterns.
+Duplicates are checked for created notes only, against every note as it will be after the set.
 It never deletes, renames, stages or commits: `git add` created notes before committing.
 markdownlint, lychee and gitleaks still run only at commit.
 

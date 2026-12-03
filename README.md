@@ -36,7 +36,8 @@ uv run python -m kg write changes.json --dry-run  # validate a change set and sh
 ```
 
 Queries are read-only and local-only. `kg write` adds or changes notes only when the whole vault
-then passes the commit checks, all files or none. The same reads and the write are an MCP server,
+then passes `kg check` and the write checks, all files or none; markdownlint, lychee and gitleaks
+still run at commit. The same reads and the write are an MCP server,
 `uv run python -m kg.server`, registered for Claude Code in [.mcp.json](.mcp.json).
 
 ## Layout

@@ -290,7 +290,7 @@ def test_failed_replace_rolls_back(rich_vault, monkeypatch):
 
     def flaky(src, dst):
         calls.append(dst)
-        if len(calls) == 2:
+        if len(calls) == 1:  # w3c 교체 — owl 생성은 os.link 라 이미 끝남
             raise OSError("disk full")
         real(src, dst)
 
@@ -299,3 +299,158 @@ def test_failed_replace_rolls_back(rich_vault, monkeypatch):
         write(rich_vault, [OWL, W3C_LABEL])
     monkeypatch.undo()
     assert snapshot(rich_vault) == before
+
+
+# ---- 경로 이탈·원자성·값 비교·민감 정보 보강 ----
+
+
+@pytest.mark.parametrize("group", ["..", ".", ".drafts", "Standards", "linked"])
+def test_reference_group_must_be_a_real_folder(rich_vault, tmp_path_factory, group):
+    (rich_vault / "references/standards").mkdir(parents=True)
+    (rich_vault / "references/.drafts").mkdir()
+    (rich_vault / "references/linked").symlink_to(tmp_path_factory.mktemp("outside"), target_is_directory=True)
+    problems = refused(rich_vault, Change(note="new-source", create="reference", group=group, set=REF))
+    assert any("group must be" in p for p in problems)
+
+
+@pytest.mark.parametrize("name", ["../가", "a/가"])
+def test_entity_name_with_path_refused(rich_vault, name):
+    problems = refused(rich_vault, Change(note=name, create="entity", set={"type": "[[Standard]]"},
+                                          source="[[src]]"))
+    assert any("name must be" in p for p in problems)
+
+
+def test_folder_symlinked_outside_refused(rich_vault, tmp_path_factory):
+    outside = tmp_path_factory.mktemp("outside")
+    (rich_vault / "ontology/classes").rename(outside / "classes")
+    (rich_vault / "ontology/classes").symlink_to(outside / "classes", target_is_directory=True)
+    problems = refused(rich_vault, Change(note="Tool", create="class", set={"comment": "도구"}))
+    assert any("outside the vault" in p for p in problems)
+
+
+@pytest.mark.parametrize("change", [
+    Change(note="w3c", remove={"ID": ["w3c"]}),
+    Change(note="w3c", add={"Id": ["other"]}, source="[[src]]"),
+    Change(note="owl", create="entity", set={"type": "[[Standard]]"}, add={"id": ["x"]}, source="[[src]]"),
+])
+def test_id_never_changes_in_any_spelling(rich_vault, change):
+    assert any("id never changes" in p for p in refused(rich_vault, change))
+
+
+def test_entity_type_resolving_to_reference_refused(rich_vault):
+    error = check_refused(rich_vault, Change(note="w3c", set={"type": "[[ontology/classes/Reference]]"},
+                                             source="[[src]]"))
+    assert "Reference" in error
+
+
+def test_sources_need_a_link(rich_vault):
+    problems = refused(rich_vault, Change(note="w3c", set={"sources": [None]}))
+    assert any("at least one source" in p for p in problems)
+
+
+def test_crlf_note_refused(rich_vault):
+    (rich_vault / "entities/w3c.md").write_bytes(
+        b'---\r\ntype: "[[Organization]]"\r\nid: w3c\r\nlabel: W3C\r\nsources: ["[[src]]"]\r\n---\r\n')
+    assert any("line endings" in p for p in refused(rich_vault, W3C_LABEL))
+
+
+def test_iso_date_string_written_as_date(rich_vault):
+    p = propose(rich_vault, [Change(note="src", set={"checked": "2026-12-03"})])
+    assert "\nchecked: 2026-12-03\n" in p.texts["references/src.md"]
+
+
+def test_values_compare_by_type(rich_vault):
+    (rich_vault / "entities/w3c.md").write_text(
+        '---\ntype: "[[Organization]]"\nid: w3c\nversions: [1.1]\nflag: true\nsources: ["[[src]]"]\n---\n',
+        encoding="utf-8")
+    p = propose(rich_vault, [Change(note="w3c", add={"versions": ["1.1"]}, set={"flag": 1}, source="[[src]]")])
+    assert '  - "1.1"\n' in p.texts["entities/w3c.md"] and "\nflag: 1\n" in p.texts["entities/w3c.md"]
+
+
+@pytest.mark.parametrize("change", [
+    Change(note="w3c", set={"password": "demo123"}, source="[[src]]"),
+    Change(note="w3c", set={"number": 4111111111111111}, source="[[src]]"),
+])
+def test_sensitive_key_value_and_number(rich_vault, change):
+    assert "looks like personal data" in check_refused(rich_vault, change)
+
+
+def test_sensitive_refusal_comes_before_messages_that_echo_values(rich_vault):
+    error = check_refused(rich_vault, Change(note="w3c", set={"aliases": ["a.b@example.org"]},
+                                             remove={"aliases": ["gone"]}, source="[[src]]"))
+    assert "email address" in error and "a.b@example.org" not in error
+
+
+def test_duplicate_checked_against_names_after_the_set(rich_vault):
+    error = check_refused(
+        rich_vault,
+        Change(note="w3c", set={"label": "Fresh Label"}, source="[[src]]"),
+        Change(note="fresh", create="entity", set={"type": "[[Organization]]", "label": "Fresh Label"},
+               source="[[src]]"),
+    )
+    assert "entities/w3c.md" in error
+
+
+@pytest.mark.parametrize("body", ['[x](../entities/gone.md "caption")', "[x](../entities)"])
+def test_body_link_with_title_or_to_folder(rich_vault, body):
+    assert "points to no file" in check_refused(rich_vault, Change(note="w3c", body=body))
+
+
+SPARQL_LABEL = Change(note="sparql", set={"label": "SPARQL 1.1"}, source="[[src]]")
+
+
+def test_staging_failure_replaces_nothing(rich_vault, monkeypatch):
+    before = snapshot(rich_vault)
+    inode = (rich_vault / "entities/sparql.md").stat().st_ino
+    real, calls = kg.write.tempfile.mkstemp, []
+
+    def flaky(*args, **kwargs):
+        calls.append(1)
+        if len(calls) == 2:
+            raise OSError(28, "No space left on device")
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(kg.write.tempfile, "mkstemp", flaky)
+    with pytest.raises(OSError):
+        write(rich_vault, [SPARQL_LABEL, W3C_LABEL])
+    monkeypatch.undo()
+    assert snapshot(rich_vault) == before
+    assert (rich_vault / "entities/sparql.md").stat().st_ino == inode
+
+
+def test_failed_publish_restores_original_files(rich_vault, monkeypatch):
+    before = snapshot(rich_vault)
+    inode = (rich_vault / "entities/sparql.md").stat().st_ino
+    real, calls = os.replace, []
+
+    def flaky(src, dst):
+        calls.append(dst)
+        if len(calls) == 2:
+            raise OSError("disk full")
+        real(src, dst)
+
+    monkeypatch.setattr(kg.write.os, "replace", flaky)
+    with pytest.raises(OSError):
+        write(rich_vault, [SPARQL_LABEL, W3C_LABEL])
+    monkeypatch.undo()
+    assert snapshot(rich_vault) == before
+    assert (rich_vault / "entities/sparql.md").stat().st_ino == inode
+
+
+def test_edit_during_staging_is_not_overwritten(rich_vault, monkeypatch):
+    real, edited = os.chmod, []
+
+    def editor_saves(path, mode):
+        if not edited:
+            edited.append(1)
+            (rich_vault / "entities/owl.md").write_text("editor's note\n", encoding="utf-8")
+            (rich_vault / "entities/w3c.md").write_text("editor's w3c\n", encoding="utf-8")
+        real(path, mode)
+
+    monkeypatch.setattr(kg.write.os, "chmod", editor_saves)
+    with pytest.raises(WriteError, match="changed since read"):
+        write(rich_vault, [OWL, W3C_LABEL])
+    monkeypatch.undo()
+    assert (rich_vault / "entities/owl.md").read_text(encoding="utf-8") == "editor's note\n"
+    assert (rich_vault / "entities/w3c.md").read_text(encoding="utf-8") == "editor's w3c\n"
+    assert not [p for p in rich_vault.rglob(".kg-write-*")]

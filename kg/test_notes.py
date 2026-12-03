@@ -224,3 +224,12 @@ def test_split_and_join_keep_bom_and_body():
 def test_split_needs_closed_front_matter():
     with pytest.raises(ValueError):
         split_note("---\nid: x\n")
+
+
+def test_patch_quoted_key_replaced_in_place():
+    assert patch_front_matter('"version": "1.0"\nid: x\n', {"version": "1.1"}) == 'version: "1.1"\nid: x\n'
+
+
+def test_patch_refuses_key_forms_it_cannot_place():
+    with pytest.raises(ValueError):
+        patch_front_matter("{a: 1, b: 2}\n", {"a": 3})

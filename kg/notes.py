@@ -253,13 +253,23 @@ def join_note(bom: str, front_yaml: str, body: str) -> str:
     return f"{bom}---\n{front_yaml}---\n{body}"
 
 
+def _key_text(raw: str) -> str:
+    """Key as YAML reads it: a quoted key loses its quotes."""
+    if raw[:1] in ("'", '"'):
+        try:
+            return str(yaml.safe_load(raw))
+        except yaml.YAMLError:
+            pass
+    return raw
+
+
 def _blocks(front_yaml: str) -> list[tuple[str | None, str]]:
     """Top-level key blocks; blank and comment lines stand alone so they survive a replace."""
     blocks: list[list] = []
     for line in front_yaml.splitlines(keepends=True):
         match = _KEY_LINE.match(line)
         if match:
-            blocks.append([match.group(1), line])
+            blocks.append([_key_text(match.group(1)), line])
         elif blocks and blocks[-1][0] is not None and line[:1] in (" ", "\t", "-"):
             blocks[-1][1] += line
         else:
@@ -273,6 +283,8 @@ def patch_front_matter(front_yaml: str, updates: dict[str, object]) -> str:
     if not isinstance(before, dict):
         raise ValueError("front matter is not a mapping")
     keys = [str(k) for k in before]
+    if [k for k, _ in _blocks(front_yaml) if k is not None] != keys:
+        raise ValueError("front matter has a key the line patcher cannot place (flow mapping, duplicate key, …)")
 
     def existing(key: str) -> str | None:
         if key in keys:

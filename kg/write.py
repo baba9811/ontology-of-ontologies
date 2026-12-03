@@ -8,7 +8,9 @@ import posixpath
 import re
 import tempfile
 import unicodedata
+import uuid
 from dataclasses import dataclass, field
+from datetime import date
 from pathlib import Path
 from typing import Any, Literal
 
@@ -16,7 +18,6 @@ import yaml
 from pydantic import BaseModel, Field
 
 from kg.notes import (
-    _MARKDOWN,
     _SCHEME,
     DELETE,
     Note,
@@ -88,7 +89,7 @@ class Change(BaseModel):
     group: str | None = Field(None, description="reference create only: existing folder under references/, "
                                                 "e.g. standards")
     set: dict[str, Any] = Field(default_factory=dict, description='keys to replace with these values; null '
-                                'deletes the key; links as "[[name]]"; never id')
+                                'deletes the key; links as "[[name]]"; YYYY-MM-DD strings become dates; never id')
     add: dict[str, list[Any]] = Field(default_factory=dict, description="values to add to list keys when absent")
     remove: dict[str, list[Any]] = Field(default_factory=dict, description="values to remove from list keys")
     source: str | None = Field(None, description="reference note backing new facts on an entity, [[name]] or "
@@ -121,11 +122,28 @@ def _items(value) -> list:
     return list(value) if isinstance(value, list) else [value]
 
 
+def _eq(a, b) -> bool:
+    """YAML values equal in type and value — `True` is not `1`, `1.1` is not `"1.1"`."""
+    return repr(a) == repr(b)
+
+
+def _typed(value):
+    """A `YYYY-MM-DD` string becomes a date, as Obsidian writes date properties; JSON has no date type."""
+    if isinstance(value, list):
+        return [_typed(v) for v in value]
+    if isinstance(value, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+        try:
+            return date.fromisoformat(value)
+        except ValueError:
+            return value
+    return value
+
+
 def _same(a, b, vault: Vault, note: Note | None) -> bool:
-    """Links match by the note they resolve to, other values by text."""
+    """Links match by the note they resolve to, other values by type and value."""
     la, lb = parse_link(a), parse_link(b)
     if la is None or lb is None:
-        return la is None and lb is None and str(a) == str(b)
+        return la is None and lb is None and _eq(a, b)
     if note is not None:
         ta, tb = vault.resolve(la, note), vault.resolve(lb, note)
         if isinstance(ta, Note) and isinstance(tb, Note):
@@ -159,8 +177,24 @@ def _is_reference_type(value) -> bool:
     return any((link := parse_link(item)) and link.target.casefold() == "reference" for item in _items(value))
 
 
+def _groups(root: Path) -> list[str]:
+    """Folders under references/ a reference may be created in: real, not hidden, not symlinked."""
+    base = root / FOLDERS["reference"]
+    if not base.is_dir():
+        return []
+    return sorted(p.name for p in base.iterdir() if p.is_dir() and not p.is_symlink() and not p.name.startswith("."))
+
+
 def _target(root: Path, vault: Vault, change: Change, problems: list[str]) -> tuple[str, str, Note | None] | None:
     """(path, kind, existing note) of a change, or None after logging why not."""
+    target = _locate(root, vault, change, problems)
+    if target and not (root / target[0]).parent.resolve().is_relative_to(root.resolve()):
+        problems.append(f"{change.note}: {target[0]} resolves outside the vault")
+        return None
+    return target
+
+
+def _locate(root: Path, vault: Vault, change: Change, problems: list[str]) -> tuple[str, str, Note | None] | None:
     who = change.note
     if change.create:
         kind, name = change.create, change.note
@@ -169,8 +203,8 @@ def _target(root: Path, vault: Vault, change: Change, problems: list[str]) -> tu
             return None
         folder = FOLDERS[kind]
         if kind == "reference":
-            if not change.group or not (root / folder / change.group).is_dir() or "/" in change.group:
-                groups = sorted(p.name for p in (root / folder).iterdir() if p.is_dir()) if (root / folder).is_dir() else []
+            groups = _groups(root)
+            if change.group not in groups:
                 problems.append(f"{who}: group must be an existing folder under references/: {', '.join(groups)}")
                 return None
             folder = f"{folder}/{change.group}"
@@ -211,12 +245,13 @@ def _edit(change: Change, kind: str, note: Note | None, current: dict, vault: Va
         if "type" in change.set and not fixed:
             start["type"] = change.set["type"]
         state = {**start, "id": name}
+    id_before = state.get(_key(state, "id") or "id")
     if change.remove and change.create:
         problems.append(f"{who}: remove is only for updates")
     facts, touched = set(), set()  # facts: set·add 한 키 — 출처 필요, touched: 삭제 포함
     for key, value in change.set.items():
+        value = _typed(value)
         if key.casefold() == "id":
-            problems.append(f"{who}: id never changes — it is the note's IRI")
             continue
         if change.create and key.casefold() == "type" and kind != "entity":
             if kind in ("class", "property") or value is None:
@@ -232,7 +267,7 @@ def _edit(change: Change, kind: str, note: Note | None, current: dict, vault: Va
         existing = _key(state, key) or key
         facts.add(existing.casefold())
         current_values = _items(state.get(existing))
-        for value in values:
+        for value in _typed(values):
             current_values = _add(current_values, value, vault, note)
         state[existing] = current_values
     for key, values in change.remove.items():
@@ -242,7 +277,7 @@ def _edit(change: Change, kind: str, note: Note | None, current: dict, vault: Va
             continue
         touched.add(existing.casefold())
         current_values = _items(state[existing])
-        for value in values:
+        for value in _typed(values):
             hit = next((i for i, v in enumerate(current_values) if _same(v, value, vault, note)), None)
             if hit is None:
                 problems.append(f"{who}: {existing} has no value {value!r}; current: {current_values!r}")
@@ -254,6 +289,8 @@ def _edit(change: Change, kind: str, note: Note | None, current: dict, vault: Va
             state.pop(existing)
 
     touched |= facts
+    if "id" in {k.casefold() for k in change.set} or not _eq(state.get(_key(state, "id") or "id"), id_before):
+        problems.append(f"{who}: id never changes — it is the note's IRI")
     type_key = _key(state, "type")
     new_type = state.get(type_key) if type_key else None
     if kind in ("class", "property"):
@@ -276,8 +313,11 @@ def _edit(change: Change, kind: str, note: Note | None, current: dict, vault: Va
             else:
                 key = _key(state, "sources") or "sources"
                 state[key] = _add(_items(state.get(key)), f"[[{_name(change.source)}]]", vault, note)
-        if not _items(state.get(_key(state, "sources") or "sources")):
+        sources = _items(state.get(_key(state, "sources") or "sources"))
+        if not any(parse_link(s) for s in sources):
             problems.append(f"{who}: an entity needs at least one source")
+        elif not all(parse_link(s) for s in sources):
+            problems.append(f"{who}: sources holds only links to reference notes")
     return state
 
 
@@ -296,8 +336,11 @@ def propose(root: Path, changes: list[Change]) -> Proposal:
         if path.casefold() in {p.casefold() for p in texts}:
             problems.append(f"{change.note}: {path} is changed twice in one set — merge the changes")
             continue
-        original = None if note is None else (root / path).read_text(encoding="utf-8")
         try:
+            original = None if note is None else _read(root / path)
+            if original and "\r" in original:
+                problems.append(f"{change.note}: {path} has CRLF line endings — only LF notes can be patched")
+                continue
             bom, front, body = ("", "", "") if original is None else split_note(original)
             current = (yaml.safe_load(front) or {}) if front.strip() else {}
         except (ValueError, yaml.YAMLError) as exc:
@@ -307,7 +350,7 @@ def propose(root: Path, changes: list[Change]) -> Proposal:
         state = _edit(change, kind, note, {str(k): v for k, v in current.items()}, vault, problems)
         if len(problems) > before:
             continue
-        updates = {k: v for k, v in state.items() if k not in current or current[k] != v}
+        updates = {k: v for k, v in state.items() if k not in current or not _eq(current[k], v)}
         updates.update({k: DELETE for k in current if str(k) not in state})
         try:
             new_front = patch_front_matter(front, updates)
@@ -350,33 +393,34 @@ def _doi(value) -> str:
     return re.sub(r"^https?://(dx\.)?doi\.org/", "", _norm(value))
 
 
-def _strings(value):
+def _pairs(key: str, value):
+    """`key: value` lines of every scalar, so a key like password counts and numbers are scanned too."""
     if isinstance(value, list):
         for item in value:
-            yield from _strings(item)
-    elif isinstance(value, str):
-        yield value
+            yield from _pairs(key, item)
+    elif isinstance(value, (str, int, float)) and not isinstance(value, bool):
+        yield f"{key}: {value}"
 
 
 def _sensitive(changes: list[Change]) -> list[str]:
     problems = []
     for change in changes:
-        texts = [*_strings(list(change.set.values())), *_strings(list(change.add.values())), change.body or ""]
+        values = [*change.set.items(), *change.add.items()]
+        texts = [line for key, value in values for line in _pairs(key, value)] + [change.body or ""]
         found = sorted({name for text in texts for name in find_sensitive(text)})
         problems += [f"{change.note}: looks like personal data or a secret ({name}) — remove it" for name in found]
     return problems
 
 
-def _duplicates(vault: Vault, proposal: Proposal, changes: list[Change], problems: list[str]) -> None:
+def _duplicates(overlay: Vault, proposal: Proposal, changes: list[Change], problems: list[str]) -> None:
+    """Each created note against every other note as it will be after the set."""
     created = [(c, p) for c, p in zip(changes, proposal.texts) if c.create]
-    existing = [(n.path, _kind_of(n.path), n.front, _names(n.name, n.front)) for n in vault.graph_notes()]
+    existing = [(n.path, _kind_of(n.path), n.front, _names(n.name, n.front)) for n in overlay.graph_notes()]
     existing = [e for e in existing if e[1]]
     for change, path in created:
         front = read_front_matter(proposal.texts[path])
         mine = {text for _, text in _names(change.note, front)}
-        others = existing + [(p, c.create, read_front_matter(proposal.texts[p]),
-                              _names(c.note, read_front_matter(proposal.texts[p])))
-                             for c, p in created if p != path]
+        others = [e for e in existing if e[0] != path]
         for other_path, kind, other_front, names in others:
             hit = next(((f, text) for f, text in names if text in mine), None)
             if hit and kind == change.create:
@@ -395,16 +439,20 @@ def _duplicates(vault: Vault, proposal: Proposal, changes: list[Change], problem
                 proposal.similar.append({"note": other_path, "label": label, "matched": partial[0]})
 
 
+# 인라인 링크와 선택적 제목 — 참조식 링크는 커밋 시 lychee 몫
+_BODY_LINK = re.compile(r"!?\[[^\[\]]*\]\(\s*(<[^<>]+>|[^()\s]+)(?:\s+(?:\"[^\"]*\"|'[^']*'|\([^()]*\)))?\s*\)")
+
+
 def _links(root: Path, path: str, body: str, texts: dict[str, str]) -> list[str]:
     problems = []
     if "[[" in body:
         problems.append(f"{path}: body has a [[wikilink]] — use a relative Markdown link")
-    for match in _MARKDOWN.finditer(body):
+    for match in _BODY_LINK.finditer(body):
         target = match.group(1).strip("<>")
         if _SCHEME.match(target) or target.startswith("#"):
             continue
         rel = posixpath.normpath(posixpath.join(posixpath.dirname(path), target.split("#", 1)[0]))
-        if rel not in texts and not (root / rel).exists():
+        if rel not in texts and not (root / rel).is_file():
             problems.append(f"{path}: body link {target} points to no file")
     return problems
 
@@ -413,15 +461,12 @@ def check(root: Path, changes: list[Change]) -> Proposal:
     """propose plus every vault-wide check; WriteError lists all problems found."""
     root = Path(root)
     problems = _sensitive(changes)
-    try:
-        proposal = propose(root, changes)
-    except WriteError as exc:
-        raise WriteError(problems + exc.problems) from None
     if problems:
-        raise WriteError(problems)
+        raise WriteError(problems)  # 다른 검사 메시지가 값을 되풀이하기 전에 멈춤
+    proposal = propose(root, changes)
 
-    _duplicates(load_vault(root), proposal, changes, problems)
     overlay = load_vault(root, overlay=proposal.texts)
+    _duplicates(overlay, proposal, changes, problems)
     by_path = {n.path: n for n in overlay.notes}
     for change, path in zip(changes, proposal.texts):
         note = by_path[path]
@@ -431,6 +476,9 @@ def check(root: Path, changes: list[Change]) -> Proposal:
                 found = overlay.resolve(link, note) if link else None
                 if not isinstance(found, Note) or found.kind != "class":
                     problems.append(f"{change.note}: type {item!r} is not a class note")
+                elif _kind_of(path) == "entity" and found.name.casefold() == "reference":
+                    problems.append(f"{change.note}: an entity type may not be [[Reference]] — "
+                                    "create a reference note instead")
         if change.body is not None:
             problems += _links(root, path, split_note(proposal.texts[path])[2], proposal.texts)
         if path.startswith("references/"):
@@ -460,36 +508,66 @@ def _diff(proposal: Proposal) -> str:
     return "".join(parts)
 
 
+def _read(path: Path) -> str | None:
+    """Raw text, line endings untouched; None when absent."""
+    return path.read_bytes().decode("utf-8") if path.exists() else None
+
+
 def _commit(root: Path, proposal: Proposal) -> None:
-    for path, original in proposal.originals.items():
-        target = root / path
-        current = target.read_text(encoding="utf-8") if target.exists() else None
-        if current != original:
-            raise WriteError([f"{path}: changed since read — retry the write"])
-    done: list[str] = []
+    staged: dict[str, str] = {}  # 경로 -> 같은 폴더의 임시 파일
     try:
         for path in sorted(proposal.texts):
             target = root / path
             target.parent.mkdir(parents=True, exist_ok=True)
             mode = target.stat().st_mode & 0o777 if target.exists() else 0o644
-            fd, tmp = tempfile.mkstemp(dir=target.parent, prefix=".kg-write-", suffix=".tmp")
-            try:
-                with os.fdopen(fd, "w", encoding="utf-8", newline="") as handle:
-                    handle.write(proposal.texts[path])
-                os.chmod(tmp, mode)
-                os.replace(tmp, target)
-            except BaseException:
-                Path(tmp).unlink(missing_ok=True)
-                raise
-            done.append(path)
-    except BaseException:
-        for path in done:
-            original = proposal.originals[path]
-            if original is None:
-                (root / path).unlink(missing_ok=True)
+            fd, staged[path] = tempfile.mkstemp(dir=target.parent, prefix=".kg-write-", suffix=".tmp")
+            with os.fdopen(fd, "w", encoding="utf-8", newline="") as handle:
+                handle.write(proposal.texts[path])
+            os.chmod(staged[path], mode)
+        # 전부 스테이징한 뒤 재확인 — 잠금을 모르는 편집기와 겹치는 창은 교체 직전 순간만 남음
+        for path, original in proposal.originals.items():
+            if _read(root / path) != original:
+                raise WriteError([f"{path}: changed since read — retry the write"])
+        _publish(root, proposal, staged)
+    finally:
+        for tmp in staged.values():
+            Path(tmp).unlink(missing_ok=True)
+
+
+def _publish(root: Path, proposal: Proposal, staged: dict[str, str]) -> None:
+    """Swap staged files in; on failure put every original back by rename, never by rewriting."""
+    done: list[tuple[str, str | None]] = []  # (경로, 원본 하드링크) — 생성은 None
+    try:
+        for path, tmp in staged.items():
+            target = root / path
+            if proposal.originals[path] is None:
+                try:
+                    os.link(tmp, target)  # 그사이 생긴 파일은 덮지 않음
+                except FileExistsError:
+                    raise WriteError([f"{path}: changed since read — retry the write"]) from None
+                done.append((path, None))
             else:
-                (root / path).write_text(original, encoding="utf-8")
+                backup = str(target.parent / f".kg-write-{uuid.uuid4().hex}.bak")
+                os.link(target, backup)  # 원본 inode 보존 — 복구에 추가 공간 불필요
+                done.append((path, backup))
+                os.replace(tmp, target)
+    except BaseException as exc:
+        lost = []
+        for path, backup in reversed(done):
+            try:
+                if backup is None:
+                    (root / path).unlink(missing_ok=True)
+                else:
+                    os.replace(backup, root / path)
+                    Path(backup).unlink(missing_ok=True)  # 교체 전 실패 시 같은 inode끼리 rename은 무동작
+            except OSError:
+                lost.append(f"{path} (original kept as {backup})" if backup else path)
+        if lost:
+            raise WriteError([f"write failed ({exc}) and could not restore: {', '.join(lost)}"]) from exc
         raise
+    for _, backup in done:
+        if backup:
+            Path(backup).unlink(missing_ok=True)
 
 
 def write(root: Path, changes: list[Change], dry_run: bool = False) -> dict:

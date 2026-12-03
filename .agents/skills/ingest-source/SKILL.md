@@ -15,7 +15,8 @@ the order of work.
 - Write notes through the `write` tool of the `ontology-kg` MCP server, or
   `uv run python -m kg write CHANGES.json` when it is not connected: one change set per source,
   `dry_run` / `--dry-run` first. It writes nothing unless the whole vault then passes
-  `kg check`, and returns every problem at once — fix them and resend. Edit Markdown by hand
+  `kg check`, and lists every problem of the check stage that refused it — fix them and resend
+  until it passes. A note appears in at most one change per set: merge all edits to one note. Edit Markdown by hand
   only for what `write` does not do (renaming, deleting), then run `kg check`.
 - Before creating any entity, run `find` on its name and aliases. `write` refuses an exact
   same-kind duplicate and lists near matches under `similar`. Merge into a match instead of
@@ -69,9 +70,9 @@ the order of work.
      paper missing from its answer may still cite the source. Add a link only after reading
      the candidate paper's actual reference entry.
 
-   Write each link as an update of the citing note: `{"note": "<citing>", "add": {"cites":
-   ["[[<cited>]]"]}}`. An incoming link updates another paper's note, so give it its own
-   change in the same set.
+   Write each link into the citing note's change as `"add": {"cites": ["[[<cited>]]"]}`: on
+   the new paper's own `create` change for outgoing links, and on one update change per
+   existing citing paper for incoming links (several links to one paper share its change).
 7. **Check and report.** Run:
 
    ```bash
