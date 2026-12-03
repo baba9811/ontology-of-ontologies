@@ -1,0 +1,10 @@
+# question: 표준·도구별로 그것을 쓰는 시스템은?
+SELECT ?thing ?thingLabel ?system ?label WHERE {
+  ?system a/rdfs:subClassOf* kb:System ;
+          rdfs:label ?label ;
+          kb:uses ?thing .
+  ?thing a ?class ;
+         rdfs:label ?thingLabel .
+  FILTER(?class IN (kb:Standard, kb:Tool))
+}
+ORDER BY ?thingLabel ?label

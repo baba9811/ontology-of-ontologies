@@ -1,0 +1,10 @@
+# question: 연구 주제별로 어떤 시스템이 있고 근거 논문은 무엇인가?
+SELECT ?topic ?topicLabel ?system ?label ?paper WHERE {
+  ?system a/rdfs:subClassOf* kb:System ;
+          rdfs:label ?label ;
+          prov:wasDerivedFrom ?paper .
+  ?paper a kb:Paper ;
+         dcterms:subject ?topic .
+  ?topic rdfs:label ?topicLabel .
+}
+ORDER BY ?topicLabel ?label

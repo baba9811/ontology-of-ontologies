@@ -7,7 +7,7 @@ title: "The OBO Foundry: coordinated evolution of ontologies to support biomedic
 url: https://doi.org/10.1038/nbt1346
 tier: peer-reviewed
 verified: true
-checked: 2026-12-02
+checked: 2026-12-03
 authors:
   - "Smith"
   - "Ashburner"
@@ -33,8 +33,12 @@ tags:
   - reference
   - method
   - obo
+subject:
+  - "[[ontology-engineering]]"
 ---
 
 OBO Foundry 원칙의 배경과 근거(Nature Biotechnology).
 
-[원문](https://doi.org/10.1038/nbt1346)
+[원문](https://doi.org/10.1038/nbt1346) — PMC 판(PMC2814061)도 열람.
+
+주제 근거(원문): "new ontologies are being created on the basis of an evolving set of shared principles governing ontology development"
