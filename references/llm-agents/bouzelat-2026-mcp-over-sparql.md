@@ -27,8 +27,6 @@ uses:
   - "[[mcp]]"
   - "[[sparql]]"
   - "[[shacl]]"
-  - "[[large-language-model]]"
-  - "[[rdf]]"
 cites:
   - "[[kinjo-2026-togomcp]]"
   - "[[w3c-shacl]]"
@@ -41,4 +39,4 @@ SHACL 명세로 구동되는 MCP 서버 데모(SEMANTiCS 2026 포스터·데모)
 
 [원문](https://ceur-ws.org/Vol-4293/paper15.pdf) — CEUR 포스터·데모 논문.
 
-사용 근거(원문): "MCP-over-SPARQL, a Model Context Protocol server that provides tools" · "The server connects an MCP-capable AI client to a SPARQL endpoint" · "the detailed knowledge graph structure from a SHACL specification" · "manually designed in a spreadsheet, which is then converted into RDF"
+사용 근거(원문): "MCP-over-SPARQL, a Model Context Protocol server that provides tools" · "The server connects an MCP-capable AI client to a SPARQL endpoint" · "the detailed knowledge graph structure from a SHACL specification"
