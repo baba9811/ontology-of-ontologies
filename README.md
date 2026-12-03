@@ -19,7 +19,8 @@ questions from it; Obsidian is only an optional viewer. Every rule they follow i
 - Every claim links to a reference note for its source, and every reference note records whether
   its URL was opened and checked.
 - A pre-commit hook rejects dangling links, invalid IRIs, SHACL violations, example queries that
-  return nothing, and leaked secrets.
+  return nothing, and leaked secrets. GitHub Actions runs the same checks on every push and pull
+  request to `main`, and scans the full git history for secrets.
 
 ## Use
 
