@@ -9,7 +9,7 @@ aliases:
 publishedBy: "[[w3c]]"
 sources:
   - "[[w3c-prov-o]]"
-language: "[[owl-2]]"
+representationLanguage: "[[owl-2]]"
 ---
 
 원문: "The PROV Ontology (PROV-O) expresses the PROV Data Model [PROV-DM] using the OWL2 Web Ontology Language (OWL2) [OWL2-OVERVIEW]."

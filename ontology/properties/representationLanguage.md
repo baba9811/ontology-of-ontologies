@@ -1,6 +1,6 @@
 ---
 type: "property"
-id: "language"
+id: "representationLanguage"
 comment: "온톨로지를 표현한 언어 표준 — 원문이 밝힌 것만"
 domain: "[[OntologyArtefact]]"
 range: "[[Standard]]"

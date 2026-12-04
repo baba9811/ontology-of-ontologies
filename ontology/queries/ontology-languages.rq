@@ -2,7 +2,7 @@
 SELECT ?ontology ?label ?language ?languageLabel WHERE {
   ?ontology a kb:OntologyArtefact ;
             rdfs:label ?label .
-  OPTIONAL { ?ontology kb:language ?language .
+  OPTIONAL { ?ontology kb:representationLanguage ?language .
              ?language rdfs:label ?languageLabel . }
 }
 ORDER BY ?label

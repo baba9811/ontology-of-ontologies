@@ -4,7 +4,7 @@ id: "citation-typing-ontology"
 label: "Citation Typing Ontology"
 aliases:
   - "CiTO"
-language: "[[owl-2]]"
+representationLanguage: "[[owl-2]]"
 sources:
   - "[[cito]]"
 ---
