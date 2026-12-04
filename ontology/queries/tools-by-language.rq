@@ -1,0 +1,9 @@
+# question: 각 도구는 어떤 언어로 구현되었고 어떤 표준을 다루나?
+SELECT ?language ?tool ?toolLabel ?standard ?standardLabel WHERE {
+  ?tool a kb:Tool ;
+        rdfs:label ?toolLabel ;
+        kb:programmingLanguage ?language .
+  OPTIONAL { ?tool kb:supports ?standard .
+             ?standard rdfs:label ?standardLabel . }
+}
+ORDER BY ?language ?toolLabel ?standardLabel
