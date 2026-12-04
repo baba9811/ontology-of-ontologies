@@ -21,6 +21,7 @@ subject:
   - "[[kg-question-answering]]"
 uses:
   - "[[large-language-model]]"
+  - "[[r2rml]]"
 cites:
   - "[[pan-2024-unifying-llm-kg-roadmap]]"
 ---

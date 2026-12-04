@@ -29,6 +29,7 @@ uses:
 cites:
   - "[[hertling-2023-olala]]"
   - "[[sequeda-2023-kg-llm-sql-benchmark]]"
+  - "[[w3c-r2rml]]"
 ---
 
 LLM 으로 가상 지식 그래프(OBDA 매핑) 구축을 자동화하는 프레임워크(IJCAI 2025 Main Track).
