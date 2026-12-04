@@ -13,6 +13,8 @@ year: 2001
 tags:
   - reference
   - method
+cites:
+  - "[[gruber-1993-portable-ontology-specifications]]"
 ---
 
 첫 온톨로지를 만드는 단계별 방법론.

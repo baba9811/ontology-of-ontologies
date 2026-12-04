@@ -19,8 +19,10 @@ tags:
   - reference
   - methodology
 cites:
+  - "[[gruber-1993-portable-ontology-specifications]]"
   - "[[noy-mcguinness-ontology-development-101]]"
   - "[[poveda-villalon-2014-oops]]"
+  - "[[studer-1998-knowledge-engineering]]"
   - "[[w3c-owl-2-primer]]"
   - "[[w3c-shacl]]"
   - "[[w3c-skos-reference]]"

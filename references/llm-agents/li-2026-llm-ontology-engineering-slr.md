@@ -28,6 +28,7 @@ cites:
   - "[[poveda-villalon-2014-oops]]"
   - "[[poveda-villalon-2022-lot]]"
   - "[[saeedizade-2024-navigating-ontology-development-llm]]"
+  - "[[studer-1998-knowledge-engineering]]"
   - "[[vrandecic-2014-wikidata]]"
   - "[[zhang-2024-ontochat]]"
 uses:
