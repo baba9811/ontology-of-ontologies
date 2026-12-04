@@ -7,4 +7,4 @@ range: "[[Standard]]"
 subPropertyOf: "dcterms:conformsTo"
 ---
 
-[DCMI Metadata Terms](../../references/standards/dcmi-metadata-terms.md) 의 `conformsTo`("An established standard to which the described resource conforms") 하위 속성 — 온톨로지 자체가 따르는 표현 언어라 그 정의에 맞음. 자원의 자연어를 뜻하는 `dcterms:language` 와 다름.
+[DCMI Metadata Terms](../../references/standards/dcmi-metadata-terms.md) 의 `conformsTo`("An established standard to which the described resource conforms") 하위 속성 — 표현 언어는 온톨로지가 따르는 표준. `dcterms:language` 는 권장 값이 "a language from a controlled vocabulary such as ISO 639-2 or ISO 639-3, or a literal value consisting of an IETF Best Current Practice 47 [IETF-BCP47] language tag" 라 재사용 안 함.
