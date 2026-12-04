@@ -1,0 +1,8 @@
+# question: 각 온톨로지는 어떤 언어로 표현되었나?
+SELECT ?ontology ?label ?language ?languageLabel WHERE {
+  ?ontology a kb:OntologyArtefact ;
+            rdfs:label ?label .
+  OPTIONAL { ?ontology kb:language ?language .
+             ?language rdfs:label ?languageLabel . }
+}
+ORDER BY ?label

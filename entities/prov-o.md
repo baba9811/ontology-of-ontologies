@@ -1,5 +1,7 @@
 ---
-type: "[[Standard]]"
+type:
+  - "[[OntologyArtefact]]"
+  - "[[Standard]]"
 id: prov-o
 label: "PROV-O"
 aliases:
@@ -7,6 +9,9 @@ aliases:
 publishedBy: "[[w3c]]"
 sources:
   - "[[w3c-prov-o]]"
+language: "[[owl-2]]"
 ---
+
+원문: "The PROV Ontology (PROV-O) expresses the PROV Data Model [PROV-DM] using the OWL2 Web Ontology Language (OWL2)."
 
 근거: [PROV-O: The PROV Ontology](../references/standards/w3c-prov-o.md)

@@ -1,0 +1,9 @@
+# question: 온톨로지·지식 베이스별로 그것을 쓰는 논문·시스템은?
+SELECT ?thing ?thingLabel ?user ?userLabel WHERE {
+  VALUES ?class { kb:OntologyArtefact kb:KnowledgeBase }
+  ?thing a ?class ;
+         rdfs:label ?thingLabel .
+  ?user kb:uses ?thing ;
+        rdfs:label ?userLabel .
+}
+ORDER BY ?thingLabel ?userLabel
