@@ -8,6 +8,7 @@ supports:
 license: "Apache-2.0"
 sources:
   - "[[topbraid-shacl]]"
+programmingLanguage: "Java"
 ---
 
 원문(GitHub API): license.spdx_id "Apache-2.0"
@@ -16,4 +17,6 @@ sources:
 
 원문: "SHACL Core and SHACL-SPARQL validation"
 
-근거: [TopBraid SHACL API](../references/tooling/topbraid-shacl.md)
+원문(GitHub repo description): "SHACL API in Java based on Apache Jena"
+
+근거: [TopBraid SHACL API](../references/tooling/topbraid-shacl.md) · [GitHub repo description](https://github.com/TopQuadrant/shacl)
